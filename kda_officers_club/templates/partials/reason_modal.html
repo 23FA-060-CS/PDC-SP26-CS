@@ -1,0 +1,16 @@
+{# include with id, title, action, button, btn_class, required, extra #}
+<div class="modal fade" id="{{ id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form method="post" action="{{ action }}">{% csrf_token %}
+      <div class="modal-header"><h5 class="modal-title">{{ title }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        {% if note %}<p class="small text-muted">{{ note }}</p>{% endif %}
+        <label class="form-label">Reason{% if required %} <span class="required-mark">*</span>{% endif %}</label>
+        <textarea name="reason" class="form-control" rows="3" {% if required %}required{% endif %} maxlength="2000"></textarea>
+        {% if override %}<label class="form-label mt-3">Override reason (only if restrictions apply)</label><textarea name="override_reason" class="form-control" rows="2"></textarea>{% endif %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button><button class="btn {{ btn_class|default:'btn-primary' }}">{{ button }}</button></div>
+    </form>
+  </div></div>
+</div>

@@ -1,0 +1,132 @@
+{% load static kda %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · {{ club.club_name }}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body data-member-lookup="{% url 'core:member_lookup' %}">
+{% with url_name=request.resolver_match.url_name ns=request.resolver_match.namespace %}
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Main navigation">
+    <div class="sidebar-brand">
+      <div class="brand-mark">{% if club.logo %}<img src="{{ club.logo.url }}" alt="Logo">{% else %}KDA{% endif %}</div>
+      <div class="brand-text"><div class="name">{{ club.club_name|upper }}</div><div class="sub">Management System</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Overview</div>
+      <a class="nav-link {% if ns == 'core' and url_name == 'dashboard' %}active{% endif %}" href="{% url 'core:dashboard' %}"><i class="fa-solid fa-gauge-high"></i>Dashboard</a>
+      {% if caps|has_cap:"view_members" %}
+      <div class="nav-section">Membership</div>
+      <a class="nav-link {% if ns == 'members' %}active{% endif %}" href="{% url 'members:list' %}"><i class="fa-solid fa-users"></i>Members</a>
+      <a class="nav-link {% if ns == 'memberships' %}active{% endif %}" href="{% url 'memberships:overview' %}"><i class="fa-solid fa-id-card-clip"></i>Memberships</a>
+      {% endif %}
+      {% if caps|has_cap:"view_bookings" or caps|has_cap:"view_finance" %}<div class="nav-section">Operations</div>{% endif %}
+      {% if caps|has_cap:"view_bookings" %}
+      <a class="nav-link {% if ns == 'bookings' %}active{% endif %}" href="{% url 'bookings:list' %}"><i class="fa-solid fa-calendar-check"></i>Bookings</a>
+      {% endif %}
+      {% if caps|has_cap:"view_finance" %}
+      <a class="nav-link {% if ns == 'finance' %}active{% endif %}" href="{% url 'finance:payment_list' %}"><i class="fa-solid fa-wallet"></i>Payments</a>
+      {% endif %}
+      {% if caps|has_cap:"view_bookings" %}
+      <a class="nav-link {% if ns == 'facilities' %}active{% endif %}" href="{% url 'facilities:list' %}"><i class="fa-solid fa-building-columns"></i>Facilities</a>
+      {% endif %}
+      {% if caps|has_cap:"view_visitors" %}
+      <a class="nav-link {% if ns == 'visitors' %}active{% endif %}" href="{% url 'visitors:list' %}"><i class="fa-solid fa-person-walking-arrow-right"></i>Visitors</a>
+      {% endif %}
+      <div class="nav-section">Insights &amp; Admin</div>
+      {% if caps|has_cap:"view_reports" or caps|has_cap:"view_financial_reports" or caps|has_cap:"view_visitors" %}
+      <a class="nav-link {% if ns == 'reports' %}active{% endif %}" href="{% url 'reports:index' %}"><i class="fa-solid fa-chart-pie"></i>Reports</a>
+      {% endif %}
+      {% if caps|has_cap:"manage_staff" %}
+      <a class="nav-link {% if ns == 'accounts' and url_name != 'profile' and url_name != 'password_change' %}active{% endif %}" href="{% url 'accounts:staff_list' %}"><i class="fa-solid fa-user-shield"></i>Staff Management</a>
+      {% endif %}
+      <a class="nav-link {% if ns == 'notifications' %}active{% endif %}" href="{% url 'notifications:list' %}"><i class="fa-solid fa-bell"></i>Notifications{% if unread_notifications %}<span class="badge rounded-pill text-bg-danger">{{ unread_notifications }}</span>{% endif %}</a>
+      {% if caps|has_cap:"view_audit" %}
+      <a class="nav-link {% if ns == 'audit' %}active{% endif %}" href="{% url 'audit:list' %}"><i class="fa-solid fa-clipboard-list"></i>Audit Logs</a>
+      {% endif %}
+      <a class="nav-link {% if ns == 'core' and url_name != 'dashboard' and url_name != 'search' or ns == 'imports' %}active{% endif %}" href="{% url 'core:settings_hub' %}"><i class="fa-solid fa-gear"></i>Settings</a>
+    </nav>
+    <div class="sidebar-footer">Local network · Offline capable<br>&copy; {% now "Y" %} {{ club.club_name }}</div>
+  </aside>
+  <div class="sidebar-backdrop"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn d-lg-none" data-toggle-sidebar aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+      <div class="club-title">{{ club.club_name|upper }}</div>
+      <form class="global-search" action="{% url 'core:search' %}" method="get" role="search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="global-search-input" class="form-control" type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search member ID, name, CNIC, phone, booking ref, receipt, transaction…" aria-label="Global search">
+        <kbd class="d-none d-md-inline">/</kbd>
+      </form>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <div class="dropdown">
+          <button class="icon-btn" data-bs-toggle="dropdown" aria-label="Notifications"><i class="fa-regular fa-bell fa-lg"></i>{% if unread_notifications %}<span class="dot">{{ unread_notifications|stringformat:"d" }}</span>{% endif %}</button>
+          <div class="dropdown-menu dropdown-menu-end p-0" style="width:360px" id="notif-dropdown">
+            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom"><strong class="small">Notifications</strong><a class="small" href="{% url 'notifications:list' %}">View all</a></div>
+            <div class="py-1" data-notif-items><div class="text-center text-muted small py-3">Loading…</div></div>
+          </div>
+        </div>
+        <div class="dropdown">
+          <a href="#" class="user-chip" data-bs-toggle="dropdown">
+            <span class="avatar">{{ user.first_name|first|default:user.username|first|upper }}{{ user.last_name|first|upper }}</span>
+            <span class="meta d-none d-md-block"><span class="n d-block">{{ user.display_name }}</span><span class="r">{{ user_role }}</span></span>
+            <i class="fa-solid fa-chevron-down small text-muted ms-1"></i>
+          </a>
+          <div class="dropdown-menu dropdown-menu-end">
+            <div class="px-3 py-2 small"><div class="fw-semibold">{{ user.display_name }}</div><div class="text-muted">{{ user_role }}</div></div>
+            <hr class="dropdown-divider">
+            <a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="fa-regular fa-user me-2"></i>My profile</a>
+            <a class="dropdown-item" href="{% url 'accounts:password_change' %}"><i class="fa-solid fa-key me-2"></i>Change password</a>
+            <hr class="dropdown-divider">
+            <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="dropdown-item text-danger" data-no-spinner="1"><i class="fa-solid fa-right-from-bracket me-2"></i>Sign out</button></form>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show {% if message.tags == 'success' %}auto-dismiss{% endif %}" role="alert">
+          <i class="fa-solid {% if message.tags == 'success' %}fa-circle-check{% elif message.tags == 'danger' %}fa-circle-exclamation{% elif message.tags == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %} me-2"></i>{{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="app-footer"><span>{{ club.club_name }} · Club Management Information System</span><span>Signed in as {{ user.username }} · {% now "d M Y, H:i" %}</span></footer>
+  </div>
+</div>
+{% endwith %}
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+(function(){
+  const box = document.querySelector("[data-notif-items]");
+  const dd = document.getElementById("notif-dropdown");
+  if (!box || !dd) return;
+  dd.parentElement.addEventListener("show.bs.dropdown", () => {
+    fetch("{% url 'notifications:dropdown' %}", {credentials: "same-origin"}).then(r => r.json()).then(d => {
+      if (!d.items.length) { box.innerHTML = '<div class="text-center text-muted small py-4"><i class="fa-regular fa-bell-slash d-block mb-2 fa-lg"></i>You are all caught up</div>'; return; }
+      box.innerHTML = "";
+      d.items.forEach(n => {
+        const a = document.createElement("a");
+        a.className = "dropdown-item notif-item py-2 d-flex gap-2";
+        a.href = "{% url 'notifications:list' %}" + n.id + "/open/";
+        const dot = document.createElement("span"); dot.className = "legend-dot mt-1 bg-" + (n.level === "info" ? "primary" : n.level);
+        const txt = document.createElement("span"); txt.className = "small"; txt.textContent = n.title;
+        a.append(dot, txt); box.appendChild(a);
+      });
+    }).catch(() => { box.innerHTML = '<div class="text-center text-muted small py-3">Unable to load</div>'; });
+  });
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

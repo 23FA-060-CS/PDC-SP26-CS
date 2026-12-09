@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Memberships{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'core:dashboard' %}">Dashboard</a> / Memberships</div><h1>Membership Management</h1></div></div>
+{% include "memberships/_tabs.html" with active="overview" %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-2"><a class="stat-card tone-green" href="{% url 'members:list' %}?status=ACTIVE"><div class="label">Active</div><div class="value">{{ stats.active }}</div></a></div>
+  <div class="col-6 col-lg-2"><a class="stat-card tone-red" href="{% url 'members:list' %}?status=EXPIRED"><div class="label">Expired</div><div class="value">{{ stats.expired }}</div></a></div>
+  <div class="col-6 col-lg-2"><a class="stat-card tone-navy" href="{% url 'members:list' %}?status=SUSPENDED"><div class="label">Suspended</div><div class="value">{{ stats.suspended }}</div></a></div>
+  <div class="col-6 col-lg-2"><a class="stat-card tone-gold" href="{% url 'memberships:applications' %}"><div class="label">Pending</div><div class="value">{{ stats.pending }}</div></a></div>
+  <div class="col-6 col-lg-2"><a class="stat-card tone-blue" href="{% url 'members:list' %}?status=CANCELLED"><div class="label">Cancelled</div><div class="value">{{ stats.cancelled }}</div></a></div>
+  <div class="col-6 col-lg-2"><div class="stat-card tone-amber"><div class="label">Lifetime (active)</div><div class="value">{{ stats.lifetime }}</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header"><h2>Members by category</h2></div><div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th>Category</th><th class="text-end">Members</th><th>Status</th></tr></thead>
+    <tbody>{% for c in categories %}<tr><td><a href="{% url 'members:list' %}?category={{ c.pk }}">{{ c.name }}</a></td><td class="text-end fw-semibold">{{ c.n }}</td><td>{% if c.is_active %}{{ "ACTIVE"|badge }}{% else %}{{ "INACTIVE"|badge }}{% endif %}</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header"><h2>Recent membership actions</h2><a class="small" href="{% url 'memberships:history' %}">Full history</a></div>
+    <div class="list-compact">{% for r in recent %}<a class="item" href="{% url 'members:detail' r.member_id %}?tab=membership">
+      <span class="grow"><span class="t1 d-block">{{ r.get_action_display }} · {{ r.member.full_name }}</span><span class="t2">{{ r.member.member_id }} · {{ r.created_at|date:"d M Y H:i" }} · {{ r.performed_by|default:"" }}</span></span>{{ r.new_status|badge }}</a>
+    {% empty %}<div class="empty-state">No activity yet</div>{% endfor %}</div></div></div>
+</div>
+{% endblock %}

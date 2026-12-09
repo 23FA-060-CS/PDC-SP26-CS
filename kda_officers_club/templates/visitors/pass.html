@@ -1,0 +1,7 @@
+{% load static %}<!DOCTYPE html><html><head><meta charset="utf-8"><title>Visitor Pass {{ v.pass_number }}</title><link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}"><link rel="stylesheet" href="{% static 'css/app.css' %}">
+<style>body{background:#fff}.pass{width:340px;margin:20px auto;border:2px solid var(--navy-900);border-radius:16px;overflow:hidden;font-size:12px}.pass .hd{background:var(--navy-900);color:#fff;padding:12px 16px}.pass .hd .t{color:var(--gold-400);letter-spacing:.2em;font-size:10px}.pass .big{font-size:22px;font-weight:800;letter-spacing:.05em;color:var(--navy-900)}@media print{.no-print{display:none}}</style></head>
+<body><div class="text-center no-print py-2"><button class="btn btn-sm btn-primary" onclick="window.print()">Print</button></div>
+<div class="pass"><div class="hd"><div class="fw-bold">{{ club.club_name|upper }}</div><div class="t">VISITOR PASS</div></div><div class="p-3">
+<div class="big mono">{{ v.pass_number }}</div><table class="table table-sm mt-2 mb-2"><tr><th>Name</th><td>{{ v.visitor.full_name }}</td></tr><tr><th>Visiting</th><td>{{ v.visiting_member.full_name|default:v.purpose }}</td></tr>
+<tr><th>Purpose</th><td>{{ v.purpose }}</td></tr><tr><th>Entry</th><td class="nowrap">{{ v.entry_at|date:"d M Y H:i" }}</td></tr><tr><th>Valid</th><td class="nowrap">{{ v.entry_at|date:"d M Y" }} only</td></tr></table>
+<div class="small text-muted">Please display this pass at all times and return it at the reception on exit.</div></div></div></body></html>

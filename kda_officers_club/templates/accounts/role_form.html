@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Role{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'accounts:role_list' %}">Roles</a></div><h1>{% if role %}Edit role: {{ role.name }}{% else %}New role{% endif %}</h1></div></div>
+<div class="card"><div class="card-body">{% include "partials/form_errors.html" %}<form method="post" novalidate>{% csrf_token %}<div class="row">{% include "partials/field.html" with field=form.name %}</div>
+<label class="form-label">Permissions</label><div class="perm-grid border rounded-3 p-2 mb-3">{% for cb in form.permissions %}<label>{{ cb.tag }} <span>{{ cb.choice_label }}</span></label>{% endfor %}</div>
+<button class="btn btn-primary">Save role</button> <a class="btn btn-light" href="{% url 'accounts:role_list' %}">Cancel</a></form></div></div>
+{% endblock %}

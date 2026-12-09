@@ -1,0 +1,10 @@
+# /etc/systemd/system/kda-cmis-daily.timer
+[Unit]
+Description=Run KDA CMIS daily tasks at 02:15
+
+[Timer]
+OnCalendar=*-*-* 02:15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

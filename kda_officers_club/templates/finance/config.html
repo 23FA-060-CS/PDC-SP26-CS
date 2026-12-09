@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Payment Configuration{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'finance:payment_list' %}">Payments</a> / Configuration</div><h1>Payment Types &amp; Methods</h1></div></div>
+{% include "finance/_tabs.html" with active="config" %}
+<div class="row g-3"><div class="col-lg-7"><div class="card table-card"><div class="card-header"><h2>Payment categories</h2>{% if caps|has_cap:"manage_finance_config" %}<a class="btn btn-sm btn-primary" href="{% url 'finance:category_create' %}">Add</a>{% endif %}</div>
+<table class="table align-middle"><thead><tr><th>Name</th><th>Code</th><th>Partial payments</th><th>Status</th><th></th></tr></thead><tbody>
+{% for c in categories %}<tr><td class="fw-semibold">{{ c.name }}{% if c.is_system %} <span class="badge text-bg-light border">system</span>{% endif %}</td><td class="mono">{{ c.code }}</td><td>{% if c.allow_partial %}Allowed{% else %}Full amount only{% endif %}</td><td>{% if c.is_active %}{{ "ACTIVE"|badge }}{% else %}{{ "INACTIVE"|badge }}{% endif %}</td>
+<td class="text-end">{% if caps|has_cap:"manage_finance_config" %}<a class="btn btn-sm btn-light" href="{% url 'finance:category_edit' c.pk %}">Edit</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-5"><div class="card table-card"><div class="card-header"><h2>Payment methods</h2>{% if caps|has_cap:"manage_finance_config" %}<a class="btn btn-sm btn-primary" href="{% url 'finance:method_create' %}">Add</a>{% endif %}</div>
+<table class="table align-middle"><thead><tr><th>Method</th><th>Reference required</th><th>Status</th><th></th></tr></thead><tbody>
+{% for m in methods %}<tr><td class="fw-semibold">{{ m.name }}</td><td>{% if m.requires_reference %}Yes{% else %}No{% endif %}</td><td>{% if m.is_active %}{{ "ACTIVE"|badge }}{% else %}{{ "INACTIVE"|badge }}{% endif %}</td>
+<td class="text-end">{% if caps|has_cap:"manage_finance_config" %}<a class="btn btn-sm btn-light" href="{% url 'finance:method_edit' m.pk %}">Edit</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div></div>
+{% endblock %}

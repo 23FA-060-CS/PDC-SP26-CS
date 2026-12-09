@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Record Payment{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'finance:payment_list' %}">Payments</a> / New</div><h1>Record Payment</h1></div></div>
+<div class="row g-3"><div class="col-xl-8"><div class="card"><div class="card-body">
+{% include "partials/form_errors.html" %}
+{% if booking %}<div class="alert alert-light border small">Booking <strong>{{ booking.reference }}</strong> · charges {{ booking.charges|money }} · paid {{ booking.paid_amount|money }} · balance <strong>{{ booking.balance|money }}</strong></div>{% endif %}
+<form method="post" novalidate id="payment-form">{% csrf_token %}{{ form.idempotency_key }}
+  <div class="form-section-title"><i class="fa-regular fa-user"></i>Payer</div>
+  <div class="row">{% include "partials/field.html" with field=form.member col="col-md-6" %}<div class="col-md-6 mb-3"><label class="form-label">Member status</label><div id="member-info" class="form-control bg-light text-muted">—</div></div>
+    {% include "partials/field.html" with field=form.due col="col-12" %}</div>
+  <div class="form-section-title"><i class="fa-solid fa-money-bill"></i>Payment</div>
+  <div class="row">{% include "partials/field.html" with field=form.category col="col-md-6" %}{% include "partials/field.html" with field=form.amount col="col-md-6" %}
+    {% include "partials/field.html" with field=form.method col="col-md-4" %}{% include "partials/field.html" with field=form.reference_number col="col-md-4" %}{% include "partials/field.html" with field=form.payment_date col="col-md-4" %}
+    {% include "partials/field.html" with field=form.remarks col="col-12" %}
+    {% if form.finalize %}{% include "partials/field.html" with field=form.finalize col="col-12" %}{% endif %}</div>
+  {% if not form.finalize %}<div class="alert alert-light border small"><i class="fa-solid fa-circle-info me-1"></i>The payment will be saved as <strong>pending</strong> until finalised by an authorised Accounts Officer. A receipt is issued on finalisation.</div>{% endif %}
+  <button class="btn btn-gold"><i class="fa-solid fa-check me-1"></i>Save payment</button> <a class="btn btn-light" href="{% url 'finance:payment_list' %}">Cancel</a>
+</form></div></div></div>
+<div class="col-xl-4"><div class="card"><div class="card-body small text-muted">
+  <h6 class="text-navy">Financial controls</h6>
+  <ul class="ps-3 mb-0"><li>Each form carries a one-time token: submitting twice cannot create duplicate payments.</li><li>Finalised payments cannot be edited or deleted. Corrections are made by reversal or refund records.</li><li>Payments against a due cannot exceed its outstanding balance.</li><li>Every action is recorded with your username and device IP.</li></ul>
+</div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+(function(){
+  const m = document.getElementById("id_member"), due = document.getElementById("id_due"), amt = document.getElementById("id_amount"), cat = document.getElementById("id_category"), info = document.getElementById("member-info");
+  function load(){ const v = m.value.trim(); if (!v) return;
+    fetch("{% url 'finance:member_dues_json' %}?member=" + encodeURIComponent(v), {credentials: "same-origin"}).then(r => r.json()).then(d => {
+      info.textContent = d.member ? d.member + " — " + d.status : "Member not found"; const cur = due.value;
+      due.innerHTML = '<option value="">— No specific due (advance / other) —</option>';
+      d.dues.forEach(x => { const o = new Option(x.label, x.id); o.dataset.balance = x.balance; o.dataset.category = x.category; due.add(o); }); due.value = cur; }); }
+  m.addEventListener("change", load); m.addEventListener("blur", load); if (m.value) load();
+  due.addEventListener("change", () => { const o = due.options[due.selectedIndex]; if (o && o.dataset.balance) { amt.value = o.dataset.balance; cat.value = o.dataset.category; } });
+})();
+</script>{% endblock %}

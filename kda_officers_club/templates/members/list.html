@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Members{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="crumbs"><a href="{% url 'core:dashboard' %}">Dashboard</a> / Members</div><h1>Member Registry</h1></div>
+  <div class="d-flex gap-2">
+    {% include "partials/export_buttons.html" %}
+    {% if caps|has_cap:"import_members" %}<a href="{% url 'imports:list' %}" class="btn btn-light"><i class="fa-solid fa-file-import me-1"></i>Import</a>{% endif %}
+    {% if caps|has_cap:"manage_members" %}<a href="{% url 'members:create' %}" class="btn btn-primary"><i class="fa-solid fa-user-plus me-2"></i>Add member</a>{% endif %}
+  </div>
+</div>
+<form class="filter-bar" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-3"><label class="form-label">Search</label>{{ form.q }}</div>
+    <div class="col-6 col-lg-2"><label class="form-label">Category</label>{{ form.category }}</div>
+    <div class="col-6 col-lg-2"><label class="form-label">Status</label>{{ form.status }}</div>
+    <div class="col-6 col-lg-2"><label class="form-label">Expiry from</label>{{ form.expiry_from }}</div>
+    <div class="col-6 col-lg-2"><label class="form-label">Expiry to</label>{{ form.expiry_to }}</div>
+    <div class="col-lg-1 d-flex gap-1"><button class="btn btn-primary w-100" title="Apply"><i class="fa-solid fa-filter"></i></button></div>
+    <div class="col-12 d-flex justify-content-between small"><div class="form-check">{{ form.archived }} <label class="form-check-label" for="{{ form.archived.id_for_label }}">Show archived members</label></div>
+      <a href="{% url 'members:list' %}" class="text-muted">Reset filters</a></div>
+  </div>
+  {% if request.GET.sort %}<input type="hidden" name="sort" value="{{ request.GET.sort }}">{% endif %}
+</form>
+<div class="card table-card">
+  <div class="card-header"><h2>{{ total }} member{{ total|pluralize }}</h2><span class="small text-muted">Search by member ID, name, CNIC (13 digits) or phone</span></div>
+  <div class="table-responsive"><table class="table table-hover align-middle">
+    <thead><tr><th>{% sort_link "member_id" "Member ID" %}</th><th>{% sort_link "full_name" "Name" %}</th><th>CNIC</th><th>Mobile</th>
+      <th>{% sort_link "category__name" "Category" %}</th><th>{% sort_link "registration_date" "Registered" %}</th><th>{% sort_link "membership_expiry" "Expiry" %}</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for m in page %}
+      <tr data-href="{% url 'members:detail' m.pk %}" class="row-link">
+        <td class="fw-semibold mono">{{ m.member_id }}</td>
+        <td><div class="d-flex align-items-center gap-2"><span class="avatar">{% if m.photo %}<img src="{% url 'members:photo' m.pk %}" alt="" loading="lazy">{% else %}{{ m.initials }}{% endif %}</span>
+          <div><div class="fw-semibold">{{ m.full_name }}</div><span class="sub">{{ m.designation|default:"" }}{% if m.organization %} · {{ m.organization }}{% endif %}</span></div></div></td>
+        <td class="mono">{{ m.cnic|cnic:user }}</td><td>{{ m.mobile }}</td><td>{{ m.category.name }}<span class="sub">{{ m.plan.name|default:"" }}</span></td>
+        <td class="nowrap">{{ m.registration_date|date:"d M Y" }}</td><td class="nowrap">{{ m.membership_expiry|date:"d M Y"|default:"Lifetime" }}</td>
+        <td>{% if m.is_archived %}{{ "ARCHIVED"|badge }}{% else %}{{ m.effective_status|badge:m.effective_status_label }}{% endif %}</td>
+        <td class="text-end"><a class="btn btn-sm btn-light" href="{% url 'members:detail' m.pk %}">Open</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="9"><div class="empty-state"><i class="fa-solid fa-users-slash"></i>No members match your criteria.</div></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

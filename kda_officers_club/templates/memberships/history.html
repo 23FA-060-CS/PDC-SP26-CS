@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Membership History{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'memberships:overview' %}">Memberships</a> / History</div><h1>Renewal &amp; Membership History</h1></div></div>
+{% include "memberships/_tabs.html" with active="history" %}
+<form class="filter-bar row g-2 align-items-end mx-0" method="get">
+  <div class="col-md-3"><label class="form-label">Member</label><input name="q" class="form-control" value="{{ request.GET.q }}" placeholder="ID or name"></div>
+  <div class="col-md-3"><label class="form-label">Action</label><select name="action" class="form-select"><option value="">All</option>{% for k, l in actions %}<option value="{{ k }}" {% if request.GET.action == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label">From</label><input type="date" name="from" value="{{ request.GET.from }}" class="form-control"></div>
+  <div class="col-md-2"><label class="form-label">To</label><input type="date" name="to" value="{{ request.GET.to }}" class="form-control"></div>
+  <div class="col-md-2"><button class="btn btn-primary w-100"><i class="fa-solid fa-filter me-1"></i>Filter</button></div>
+</form>
+<div class="card table-card"><div class="table-responsive"><table class="table table-hover align-middle">
+  <thead><tr><th>Date</th><th>Member</th><th>Action</th><th>Plan</th><th>Previous expiry</th><th>New period</th><th>Fee</th><th>By</th><th>Reason</th></tr></thead>
+  <tbody>{% for r in page %}<tr data-href="{% url 'members:detail' r.member_id %}?tab=membership" class="row-link"><td class="nowrap">{{ r.created_at|date:"d M Y H:i" }}</td><td><span class="fw-semibold">{{ r.member.full_name }}</span><span class="sub mono">{{ r.member.member_id }}</span></td>
+    <td>{{ r.get_action_display }}</td><td>{{ r.plan_name|default:"—" }}</td><td class="nowrap">{{ r.previous_expiry|date:"d M Y"|default:"—" }}</td><td class="nowrap">{{ r.start_date|date:"d M Y"|default:"" }}{% if r.start_date %} → {{ r.end_date|date:"d M Y"|default:"Lifetime" }}{% endif %}</td>
+    <td>{% if r.fee_amount %}{{ r.fee_amount|money }}{% endif %}</td><td class="small">{{ r.performed_by|default:"" }}</td><td class="small">{{ r.reason|truncatechars:60 }}</td></tr>
+  {% empty %}<tr><td colspan="9"><div class="empty-state">No records</div></td></tr>{% endfor %}</tbody></table></div>{% include "partials/pagination.html" %}</div>
+{% endblock %}

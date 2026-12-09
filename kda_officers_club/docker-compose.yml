@@ -1,0 +1,88 @@
+# KDA Officers Club CMIS - single-server LAN deployment.
+#   cp .env.example .env   (edit values; set POSTGRES_HOST=db, DJANGO_MEDIA_ROOT etc. as below)
+#   deploy/scripts/make_cert.sh  (internal TLS certificate)
+#   docker compose up -d --build
+#   docker compose exec web python manage.py createsuperuser
+# PostgreSQL is on an internal network only and is NOT published to the LAN.
+name: kda-cmis
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      DJANGO_MEDIA_ROOT: /srv/kda-cmis/media
+      DJANGO_STATIC_ROOT: /srv/kda-cmis/staticfiles
+      BACKUP_DIR: /srv/kda-cmis/backups
+      BACKUP_MIRROR_DIR: /srv/kda-cmis/backup-mirror
+      # requests arrive from the nginx container on the docker network
+      TRUSTED_PROXIES: 172.16.0.0/12,127.0.0.1
+    depends_on:
+      db: {condition: service_healthy}
+    volumes:
+      - media:/srv/kda-cmis/media
+      - static:/srv/kda-cmis/staticfiles
+      - ${BACKUP_HOST_DIR:-./backups}:/srv/kda-cmis/backups
+      - ${BACKUP_MIRROR_HOST_DIR:-./backups-mirror}:/srv/kda-cmis/backup-mirror
+    networks: [backend, frontend]
+
+  scheduler:
+    # Daily notifications, automatic encrypted backup and retention (02:15 local time)
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      SKIP_MIGRATE: "1"
+      TZ: Asia/Karachi
+      DJANGO_MEDIA_ROOT: /srv/kda-cmis/media
+      BACKUP_DIR: /srv/kda-cmis/backups
+      BACKUP_MIRROR_DIR: /srv/kda-cmis/backup-mirror
+    depends_on: [web]
+    command: ["sh", "-c", "while true; do now=$$(date +%H%M); if [ \"$$now\" = \"0215\" ]; then python manage.py run_daily_tasks; sleep 61; fi; sleep 30; done"]
+    volumes:
+      - media:/srv/kda-cmis/media
+      - ${BACKUP_HOST_DIR:-./backups}:/srv/kda-cmis/backups
+      - ${BACKUP_MIRROR_HOST_DIR:-./backups-mirror}:/srv/kda-cmis/backup-mirror
+    networks: [backend]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/kda_cmis_docker.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+      - media:/srv/kda-cmis/media:ro
+      - static:/srv/kda-cmis/staticfiles:ro
+    networks: [frontend]
+
+networks:
+  backend:
+    internal: true
+  frontend: {}
+
+volumes:
+  pgdata:
+  media:
+  static:

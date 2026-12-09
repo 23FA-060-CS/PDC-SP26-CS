@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Login History{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'accounts:staff_list' %}">Staff</a> / Login history</div><h1>Login History</h1></div></div>
+{% include "accounts/_tabs.html" with active="logins" %}
+<form class="filter-bar row g-2 mx-0 align-items-end" method="get"><div class="col-md-6"><label class="form-label">Username</label><input class="form-control" name="q" value="{{ q }}"></div><div class="col-md-3"><label class="form-label">Result</label><select name="result" class="form-select"><option value="">All</option><option value="failed" {% if request.GET.result == 'failed' %}selected{% endif %}>Failed</option><option value="success" {% if request.GET.result == 'success' %}selected{% endif %}>Successful</option></select></div><div class="col-md-3"><button class="btn btn-primary w-100">Filter</button></div></form>
+<div class="card table-card"><div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>When</th><th>Username</th><th>Event</th><th>Result</th><th>IP address</th><th>Device</th></tr></thead>
+<tbody>{% for h in page %}<tr><td class="nowrap">{{ h.timestamp|date:"d M Y H:i:s" }}</td><td class="mono">{{ h.username_attempted }}</td><td>{{ h.event|title }}</td><td>{% if h.success %}<span class="text-success">Success</span>{% else %}<span class="text-danger fw-semibold">Failed</span>{% endif %}</td><td class="mono small">{{ h.ip_address }}</td><td class="small text-muted">{{ h.user_agent|truncatechars:60 }}</td></tr>{% endfor %}</tbody></table></div>{% include "partials/pagination.html" %}</div>
+{% endblock %}

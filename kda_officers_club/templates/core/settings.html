@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Club Settings{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'core:settings_hub' %}">Settings</a> / Club</div><h1>Club Profile &amp; Policies</h1></div></div>
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}{% include "partials/form_errors.html" %}
+<div class="row g-3"><div class="col-lg-6"><div class="card mb-3"><div class="card-body"><div class="form-section-title">Club identity</div><div class="row">
+{% include "partials/field.html" with field=form.club_name %}{% include "partials/field.html" with field=form.short_name %}{% include "partials/field.html" with field=form.logo col="col-12" %}
+{% include "partials/field.html" with field=form.address col="col-12" %}{% include "partials/field.html" with field=form.phone %}{% include "partials/field.html" with field=form.email %}{% include "partials/field.html" with field=form.website %}{% include "partials/field.html" with field=form.currency %}</div></div></div>
+<div class="card"><div class="card-body"><div class="form-section-title">Member IDs</div><div class="row">{% include "partials/field.html" with field=form.member_id_prefix %}{% include "partials/field.html" with field=form.member_id_digits %}</div><div class="small text-muted">Example: {{ form.member_id_prefix.value }}-{{ "1"|stringformat:"05d" }}</div></div></div></div>
+<div class="col-lg-6"><div class="card mb-3"><div class="card-body"><div class="form-section-title">Receipt &amp; card design</div><div class="row">{% include "partials/field.html" with field=form.receipt_header_note col="col-12" %}{% include "partials/field.html" with field=form.receipt_footer col="col-12" %}
+{% include "partials/field.html" with field=form.card_title %}{% include "partials/field.html" with field=form.card_accent_color %}{% include "partials/field.html" with field=form.card_footer col="col-12" %}</div></div></div>
+<div class="card"><div class="card-body"><div class="form-section-title">Notification, visitor &amp; backup rules</div><div class="row">{% include "partials/field.html" with field=form.expiry_alert_days %}{% include "partials/field.html" with field=form.dues_alert_days %}{% include "partials/field.html" with field=form.booking_reminder_days %}
+{% include "partials/field.html" with field=form.visitor_retention_days %}{% include "partials/field.html" with field=form.visitor_cnic_required col="col-12" %}{% include "partials/field.html" with field=form.backup_retention_days %}{% include "partials/field.html" with field=form.backup_min_keep %}</div></div></div></div></div>
+<div class="mt-3"><button class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>Save settings</button></div></form>
+{% endblock %}

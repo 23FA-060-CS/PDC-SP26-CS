@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}{{ rep.title }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'reports:index' %}">Reports</a> / {{ rep.section }}</div><h1>{{ rep.title }}</h1>{% if subtitle %}<div class="text-muted small">{{ subtitle }}</div>{% endif %}</div>
+<div class="d-flex gap-2">{% include "partials/export_buttons.html" %}<a class="btn btn-light" target="_blank" href="{% query_replace print='1' %}"><i class="fa-solid fa-print me-1"></i>Print</a></div></div>
+<form class="filter-bar" method="get"><div class="row g-2 align-items-end">
+{% if "date" in rep.filters %}
+  <div class="col-6 col-lg-2"><label class="form-label">From</label><input type="date" name="from" class="form-control" value="{{ f.date_from|date:'Y-m-d' }}"></div>
+  <div class="col-6 col-lg-2"><label class="form-label">To</label><input type="date" name="to" class="form-control" value="{{ f.date_to|date:'Y-m-d' }}"></div>
+  <div class="col-lg-3"><label class="form-label">Quick range</label><div class="btn-group w-100">
+    <a class="btn btn-sm btn-light" href="?preset=today">Today</a><a class="btn btn-sm btn-light" href="?preset=week">This week</a><a class="btn btn-sm btn-light" href="?preset=month">This month</a><a class="btn btn-sm btn-light" href="?preset=year">This year</a></div></div>
+{% endif %}
+{% if "year" in rep.filters %}<div class="col-6 col-lg-2"><label class="form-label">Year</label><select name="year" class="form-select">{% for y in years %}<option {% if y == f.year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>{% endif %}
+{% if "days" in rep.filters %}<div class="col-6 col-lg-2"><label class="form-label">Within days</label><select name="days" class="form-select"><option value="7" {% if f.days == 7 %}selected{% endif %}>7</option><option value="15" {% if f.days == 15 %}selected{% endif %}>15</option><option value="30" {% if f.days == 30 %}selected{% endif %}>30</option><option value="60" {% if f.days == 60 %}selected{% endif %}>60</option><option value="90" {% if f.days == 90 %}selected{% endif %}>90</option></select></div>{% endif %}
+{% if "category" in rep.filters %}<div class="col-6 col-lg-2"><label class="form-label">Category</label><select name="category" class="form-select"><option value="">All</option>{% for c in categories %}<option value="{{ c.pk }}" {% if f.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>{% endif %}
+{% if "category_pay" in rep.filters %}<div class="col-6 col-lg-2"><label class="form-label">Payment type</label><select name="category_pay" class="form-select"><option value="">All</option>{% for c in pay_categories %}<option value="{{ c.pk }}" {% if f.category_pay == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>{% endif %}
+{% if "status" in rep.filters %}<div class="col-6 col-lg-2"><label class="form-label">Status</label><select name="status" class="form-select"><option value="">All</option>{% for k, l in statuses %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>{% endif %}
+{% if "facility" in rep.filters %}<div class="col-6 col-lg-2"><label class="form-label">Facility</label><select name="facility" class="form-select"><option value="">All</option>{% for x in facilities %}<option value="{{ x.pk }}" {% if f.facility == x.pk|stringformat:"s" %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></div>{% endif %}
+{% if "member" in rep.filters %}<div class="col-6 col-lg-2"><label class="form-label">Member ID</label><input name="member" class="form-control" value="{{ f.member }}" data-member-lookup="1" list="member-options"></div>{% endif %}
+<div class="col-6 col-lg-2"><label class="form-label">Search results</label><input name="q" class="form-control" value="{{ f.q }}" placeholder="Filter rows"></div>
+<div class="col-6 col-lg-1"><button class="btn btn-primary w-100">Run</button></div></div></form>
+{% if summary %}<div class="row g-3 mb-3">{% for label, val in summary %}<div class="col-6 col-lg-3"><div class="stat-card {% if forloop.last %}featured{% else %}tone-navy{% endif %}"><div class="label">{{ label }}</div><div class="value" style="font-size:1.25rem">{{ club.currency }} {{ val|money }}</div></div></div>{% endfor %}</div>{% endif %}
+{% if chart_json %}<div class="card mb-3"><div class="card-body"><div class="chart-box sm"><canvas id="reportChart"></canvas></div></div></div>{% endif %}
+<div class="card table-card"><div class="card-header"><h2>{{ rows|length }} row{{ rows|length|pluralize }}</h2><span class="small text-muted">Click a column header to sort</span></div><div class="table-responsive">{% include "reports/_table.html" %}</div></div>
+{% endblock %}
+{% block scripts %}{% if chart_json %}<script>
+(function(){ const c = {{ chart_json|safe }};
+  new Chart(document.getElementById("reportChart"), {type: c.type, data: {labels: c.labels, datasets: [{data: c.data, backgroundColor: c.type === "bar" ? "#0b1f3a" : KDA.palette, hoverBackgroundColor: "#c9a54c", maxBarThickness: 40}]},
+    options: {maintainAspectRatio: false, plugins: {legend: {display: c.type !== "bar", position: "right"}}, scales: c.type === "bar" ? {y: {beginAtZero: true}, x: {grid: {display: false}}} : {}}});
+})();</script>{% endif %}{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Outstanding Dues{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'finance:payment_list' %}">Payments</a> / Dues</div><h1>Dues &amp; Outstanding Payments</h1></div>
+  {% if caps|has_cap:"record_payment" %}<a class="btn btn-primary" href="{% url 'finance:due_create' %}"><i class="fa-solid fa-plus me-1"></i>Add due / charge</a>{% endif %}</div>
+{% include "finance/_tabs.html" with active="dues" %}
+<form class="filter-bar row g-2 align-items-end mx-0" method="get">
+  <div class="col-md-4"><label class="form-label">Search</label><input class="form-control" name="q" value="{{ q }}" placeholder="Due ref, member ID, name, description"></div>
+  <div class="col-md-3"><label class="form-label">Category</label><select name="category" class="form-select"><option value="">All</option>{% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label">Show</label><select name="show" class="form-select"><option value="outstanding">Outstanding only</option><option value="all" {% if show == 'all' %}selected{% endif %}>All dues</option></select></div>
+  <div class="col-md-2"><button class="btn btn-primary w-100">Apply</button></div></form>
+<div class="card table-card"><div class="card-header"><h2>{% if show == "all" %}All dues{% else %}Outstanding dues{% endif %}</h2>{% if total is not None %}<span class="kpi-pill text-danger">Total outstanding: {{ club.currency }} {{ total|money }}</span>{% endif %}</div>
+<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Ref</th><th>Member</th><th>Description</th><th>Category</th><th>Due date</th><th class="text-end">Amount</th><th class="text-end">Balance</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for d in page %}<tr><td class="mono">{{ d.reference }}</td><td><a href="{% url 'members:detail' d.member_id %}?tab=payments" class="fw-semibold">{{ d.member.full_name }}</a><span class="sub mono">{{ d.member.member_id }}</span></td>
+<td>{{ d.description }}</td><td>{{ d.category.name }}</td><td class="nowrap">{{ d.due_date|date:"d M Y" }}</td><td class="text-end">{{ d.amount|money }}</td><td class="text-end fw-semibold">{{ d.balance|money }}</td><td>{{ d.status|badge }}</td>
+<td class="text-end text-nowrap">{% if d.balance and caps|has_cap:"record_payment" %}<a class="btn btn-sm btn-gold" href="{% url 'finance:payment_create' %}?due={{ d.pk }}">Collect</a>{% endif %}
+{% if d.balance and caps|has_cap:"reverse_payment" %}<button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#waive{{ d.pk }}">Waive</button>
+{% url 'finance:due_waive' d.pk as wu %}{% with d.pk|stringformat:"s" as pks %}{% with "waive"|add:pks as wid %}{% include "partials/reason_modal.html" with id=wid title="Waive due "|add:d.reference action=wu button="Waive" btn_class="btn-warning" required=1 note="Waiving writes off the remaining balance. This is recorded in the audit log." %}{% endwith %}{% endwith %}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="9"><div class="empty-state"><i class="fa-regular fa-face-smile"></i>No outstanding dues.</div></td></tr>{% endfor %}</tbody></table></div>{% include "partials/pagination.html" %}</div>
+{% endblock %}

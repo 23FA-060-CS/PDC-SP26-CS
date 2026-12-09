@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}{{ p.transaction_id }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'finance:payment_list' %}">Payments</a> / {{ p.transaction_id }}</div><h1>Payment {{ p.transaction_id }}</h1></div>
+<div class="d-flex gap-2 flex-wrap">
+  {% if p.receipt_number %}<a class="btn btn-light" href="{% url 'finance:receipt' p.pk %}" target="_blank"><i class="fa-solid fa-print me-1"></i>Print receipt</a>
+  <a class="btn btn-light" href="{% url 'finance:receipt' p.pk %}?format=pdf&download=1"><i class="fa-regular fa-file-pdf me-1"></i>PDF receipt</a>{% endif %}
+  {% if p.status == "PENDING" %}
+    {% if caps|has_cap:"finalize_payment" %}<form method="post" action="{% url 'finance:payment_finalize' p.pk %}" data-confirm="Finalise this payment? Finalised payments cannot be edited.">{% csrf_token %}<button class="btn btn-gold"><i class="fa-solid fa-stamp me-1"></i>Finalise &amp; issue receipt</button></form>{% endif %}
+    <button class="btn btn-light text-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">Cancel pending</button>
+  {% endif %}
+  {% if caps|has_cap:"reverse_payment" %}
+    {% if p.status == "COMPLETED" %}<button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#reverseModal"><i class="fa-solid fa-rotate-left me-1"></i>Reverse</button>{% endif %}
+    {% if p.status == "COMPLETED" or p.status == "PARTIALLY_REFUNDED" %}<button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#refundModal"><i class="fa-solid fa-hand-holding-dollar me-1"></i>Refund</button>{% endif %}
+  {% endif %}
+</div></div>
+<div class="row g-3">
+<div class="col-lg-8"><div class="card"><div class="card-header"><h2>Transaction details</h2>{{ p.status|badge:p.get_status_display }}</div><div class="card-body">
+  <div class="d-flex align-items-baseline gap-3 mb-4"><div class="display-6 fw-bold text-navy">{{ club.currency }} {{ p.amount|money }}</div>{% if p.refunded_amount %}<div class="text-danger small">Refunded {{ p.refunded_amount|money }} · Net {{ p.net_amount|money }}</div>{% endif %}</div>
+  <dl class="dl-grid">
+    <div><dt>Transaction ID</dt><dd class="mono">{{ p.transaction_id }}</dd></div><div><dt>Receipt number</dt><dd class="mono">{{ p.receipt_number|default:"Issued on finalisation" }}</dd></div>
+    <div><dt>Member</dt><dd><a href="{% url 'members:detail' p.member_id %}?tab=payments">{{ p.member_name }}</a> <span class="mono small">{{ p.member.member_id }}</span></dd></div>
+    <div><dt>Payment date</dt><dd>{{ p.payment_date|date:"d M Y" }}</dd></div><div><dt>Category</dt><dd>{{ p.category.name }}</dd></div>
+    <div><dt>Method</dt><dd>{{ p.method.name }}</dd></div><div><dt>Reference</dt><dd>{{ p.reference_number|default:"—" }}</dd></div>
+    <div><dt>Against due</dt><dd>{% if p.due %}{{ p.due.reference }} — {{ p.due.description }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Booking</dt><dd>{% if p.booking %}<a href="{% url 'bookings:detail' p.booking_id %}">{{ p.booking.reference }}</a>{% else %}—{% endif %}</dd></div>
+    <div><dt>Recorded by</dt><dd>{{ p.recorded_by }}<span class="d-block small text-muted">{{ p.recorded_at|date:"d M Y H:i" }}</span></dd></div>
+    <div><dt>Finalised by</dt><dd>{{ p.finalized_by|default:"—" }}<span class="d-block small text-muted">{{ p.finalized_at|date:"d M Y H:i" }}</span></dd></div>
+    <div style="grid-column:1/-1"><dt>Remarks</dt><dd>{{ p.remarks|default:"—"|linebreaksbr }}</dd></div>
+  </dl></div></div></div>
+<div class="col-lg-4"><div class="card"><div class="card-header"><h2>Adjustment history</h2></div><div class="card-body">
+  <ul class="timeline">{% for a in adjustments %}<li><div class="fw-semibold small">{{ a.get_adjustment_type_display }} {% if a.amount %}· {{ a.amount|money }}{% endif %}</div><div class="small">{{ a.reason }}</div><div class="t">{{ a.reference }} · {{ a.performed_by }} · {{ a.created_at|date:"d M Y H:i" }}</div></li>
+  {% empty %}<li class="small text-muted">No adjustments. This record is unchanged since it was {% if p.is_final %}finalised{% else %}recorded{% endif %}.</li>{% endfor %}</ul>
+  {% if caps|has_cap:"finalize_payment" and p.is_final %}<form method="post" action="{% url 'finance:payment_note' p.pk %}" class="mt-3">{% csrf_token %}<label class="form-label">Add correction note</label><textarea name="reason" class="form-control mb-2" rows="2" required></textarea><button class="btn btn-sm btn-light">Add note</button></form>{% endif %}
+</div></div></div></div>
+{% url 'finance:payment_cancel' p.pk as cu %}{% include "partials/reason_modal.html" with id="cancelModal" title="Cancel pending payment" action=cu button="Cancel payment" btn_class="btn-danger" required=1 %}
+{% url 'finance:payment_reverse' p.pk as ru %}{% include "partials/reason_modal.html" with id="reverseModal" title="Reverse payment" action=ru button="Reverse payment" btn_class="btn-danger" required=1 note="Use reversal only for entries made in error. The original record is preserved and marked REVERSED; the amount is excluded from revenue." %}
+<div class="modal fade" id="refundModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post" action="{% url 'finance:payment_refund' p.pk %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Refund payment</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><div class="row">{% for field in refund_form %}{% include "partials/field.html" with col="col-12" %}{% endfor %}</div></div>
+  <div class="modal-footer"><button class="btn btn-primary">Record refund</button></div></form></div></div></div>
+{% endblock %}

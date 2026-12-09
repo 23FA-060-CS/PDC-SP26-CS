@@ -1,0 +1,111 @@
+{% extends "base.html" %}{% load kda humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="crumbs">{% now "l, d F Y" %}</div>
+    <h1>Good {% now "H" as h %}{% if h < "12" %}morning{% elif h < "17" %}afternoon{% else %}evening{% endif %}, {{ user.first_name|default:user.username }}</h1>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if caps|has_cap:"manage_members" %}<a href="{% url 'members:create' %}" class="btn btn-primary"><i class="fa-solid fa-user-plus me-2"></i>New member</a>{% endif %}
+    {% if caps|has_cap:"manage_bookings" %}<a href="{% url 'bookings:create' %}" class="btn btn-light"><i class="fa-solid fa-calendar-plus me-2"></i>New booking</a>{% endif %}
+    {% if caps|has_cap:"record_payment" %}<a href="{% url 'finance:payment_create' %}" class="btn btn-gold"><i class="fa-solid fa-receipt me-2"></i>Record payment</a>{% endif %}
+    {% if caps|has_cap:"manage_visitors" %}<a href="{% url 'visitors:create' %}" class="btn btn-light"><i class="fa-solid fa-id-badge me-2"></i>Register visitor</a>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  {% if stats_members %}
+  <div class="col-6 col-xl-3"><a href="{% url 'members:list' %}" class="stat-card featured"><div class="icon"><i class="fa-solid fa-users"></i></div><div class="label">Total Members</div><div class="value">{{ stats_members.total|intcomma }}</div><div class="hint">{{ stats_members.pending }} pending application{{ stats_members.pending|pluralize }}</div></a></div>
+  <div class="col-6 col-xl-3"><a href="{% url 'members:list' %}?status=ACTIVE" class="stat-card tone-green"><div class="icon"><i class="fa-solid fa-user-check"></i></div><div class="label">Active Members</div><div class="value">{{ stats_members.active|intcomma }}</div><div class="hint">Valid membership today</div></a></div>
+  <div class="col-6 col-xl-3"><a href="{% url 'members:list' %}?status=EXPIRED" class="stat-card tone-red"><div class="icon"><i class="fa-solid fa-user-clock"></i></div><div class="label">Expired Members</div><div class="value">{{ stats_members.expired|intcomma }}</div><div class="hint">Require renewal</div></a></div>
+  <div class="col-6 col-xl-3"><a href="{% url 'memberships:expiry' %}" class="stat-card tone-amber"><div class="icon"><i class="fa-solid fa-hourglass-half"></i></div><div class="label">Expiring Soon</div><div class="value">{{ stats_members.expiring|intcomma }}</div><div class="hint">Within the next 30 days</div></a></div>
+  {% endif %}
+  {% if stats_bookings %}
+  <div class="col-6 col-xl-3"><a href="{% url 'bookings:list' %}" class="stat-card tone-navy"><div class="icon"><i class="fa-solid fa-calendar-days"></i></div><div class="label">Total Bookings</div><div class="value">{{ stats_bookings.total|intcomma }}</div><div class="hint">{{ stats_bookings.upcoming }} upcoming confirmed · {{ stats_bookings.today }} today</div></a></div>
+  <div class="col-6 col-xl-3"><a href="{% url 'bookings:list' %}?status=PENDING" class="stat-card tone-gold"><div class="icon"><i class="fa-solid fa-hourglass-start"></i></div><div class="label">Pending Bookings</div><div class="value">{{ stats_bookings.pending|intcomma }}</div><div class="hint">Awaiting approval</div></a></div>
+  {% endif %}
+  {% if stats_finance %}
+  <div class="col-6 col-xl-3"><a href="{% url 'reports:run' 'monthly-collections' %}?preset=month" class="stat-card tone-blue"><div class="icon"><i class="fa-solid fa-sack-dollar"></i></div><div class="label">Monthly Revenue</div><div class="value">{{ club.currency }} {{ stats_finance.month_revenue|floatformat:0|intcomma }}</div><div class="hint">Today: {{ club.currency }} {{ stats_finance.today_revenue|floatformat:0|intcomma }} (net of refunds)</div></a></div>
+  <div class="col-6 col-xl-3"><a href="{% url 'finance:due_list' %}" class="stat-card tone-red"><div class="icon"><i class="fa-solid fa-file-invoice-dollar"></i></div><div class="label">Outstanding Payments</div><div class="value">{{ club.currency }} {{ stats_finance.outstanding|floatformat:0|intcomma }}</div><div class="hint">{{ stats_finance.pending_payments }} payment{{ stats_finance.pending_payments|pluralize }} awaiting finalisation</div></a></div>
+  {% endif %}
+</div>
+
+<div class="row g-3 mb-3">
+  {% if stats_members %}
+  <div class="col-lg-8"><div class="card h-100"><div class="card-header"><h2>Monthly Membership Registrations</h2><span class="kpi-pill">Last 12 months</span></div>
+    <div class="card-body"><div class="chart-box"><canvas id="chartRegistrations"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header"><h2>Membership Status</h2></div>
+    <div class="card-body"><div class="chart-box"><canvas id="chartStatus"></canvas></div></div></div></div>
+  {% endif %}
+  {% if stats_finance %}
+  <div class="col-lg-8"><div class="card h-100"><div class="card-header"><h2>Monthly Revenue</h2><span class="kpi-pill">{{ club.currency }} · net of refunds</span></div>
+    <div class="card-body"><div class="chart-box"><canvas id="chartRevenue"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header"><h2>Collections by Method</h2><span class="kpi-pill">30 days</span></div>
+    <div class="card-body"><div class="chart-box"><canvas id="chartMethods"></canvas></div></div></div></div>
+  <div class="col-lg-{% if stats_bookings %}7{% else %}12{% endif %}"><div class="card h-100"><div class="card-header"><h2>Payment Collection Trend</h2><span class="kpi-pill">Daily · 30 days</span></div>
+    <div class="card-body"><div class="chart-box sm"><canvas id="chartCollections"></canvas></div></div></div></div>
+  {% endif %}
+  {% if stats_bookings %}
+  <div class="col-lg-{% if stats_finance %}5{% else %}12{% endif %}"><div class="card h-100"><div class="card-header"><h2>Booking Statistics</h2><span class="kpi-pill">12 months</span></div>
+    <div class="card-body"><div class="chart-box sm"><canvas id="chartBookings"></canvas></div></div></div></div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  {% if stats_members %}
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header"><h2>Recent Registrations</h2><a class="small" href="{% url 'members:list' %}?sort=-registration_date">View all</a></div>
+    <div class="list-compact">{% for m in recent_members %}
+      <a class="item" href="{% url 'members:detail' m.pk %}"><span class="avatar">{% if m.photo %}<img src="{% url 'members:photo' m.pk %}" alt="">{% else %}{{ m.initials }}{% endif %}</span>
+        <span class="grow"><span class="t1 d-block">{{ m.full_name }}</span><span class="t2">{{ m.member_id }} · {{ m.category.name }}</span></span>{{ m.effective_status|badge }}</a>
+    {% empty %}<div class="empty-state"><i class="fa-regular fa-user"></i>No members yet</div>{% endfor %}</div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header"><h2>Upcoming Expirations</h2><a class="small" href="{% url 'memberships:expiry' %}">Expiry tracker</a></div>
+    <div class="list-compact">{% for m in upcoming_expiry %}
+      <a class="item" href="{% url 'members:detail' m.pk %}"><span class="avatar" style="background:#fff3dc;color:#b9770e"><i class="fa-solid fa-hourglass-half"></i></span>
+        <span class="grow"><span class="t1 d-block">{{ m.full_name }}</span><span class="t2">{{ m.member_id }} · expires {{ m.membership_expiry|date:"d M Y" }}</span></span>
+        <span class="badge {% if m.days_to_expiry <= 7 %}text-bg-danger{% elif m.days_to_expiry <= 15 %}text-bg-warning{% else %}text-bg-light border{% endif %}">{{ m.days_to_expiry }}d</span></a>
+    {% empty %}<div class="empty-state"><i class="fa-regular fa-calendar-check"></i>No memberships expiring in 30 days</div>{% endfor %}</div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header"><h2>Pending Applications</h2><a class="small" href="{% url 'memberships:applications' %}">Review</a></div>
+    <div class="list-compact">{% for m in pending_apps %}
+      <a class="item" href="{% url 'members:detail' m.pk %}"><span class="avatar" style="background:var(--gold-100);color:#9a7a2b"><i class="fa-solid fa-file-signature"></i></span>
+        <span class="grow"><span class="t1 d-block">{{ m.full_name }}</span><span class="t2">{{ m.category.name }} · applied {{ m.registration_date|date:"d M Y" }}</span></span></a>
+    {% empty %}<div class="empty-state"><i class="fa-regular fa-folder-open"></i>No pending applications</div>{% endfor %}</div></div></div>
+  {% endif %}
+  {% if stats_finance %}
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2>Recent Payments</h2><a class="small" href="{% url 'finance:payment_list' %}">All payments</a></div>
+    <div class="list-compact">{% for p in recent_payments %}
+      <a class="item" href="{% url 'finance:payment_detail' p.pk %}"><span class="avatar" style="background:#e3f4ea;color:#1e8a4c"><i class="fa-solid fa-money-bill-wave"></i></span>
+        <span class="grow"><span class="t1 d-block">{{ p.member_name }} <span class="text-muted fw-normal">· {{ p.category.name }}</span></span><span class="t2">{{ p.receipt_number|default:p.transaction_id }} · {{ p.payment_date|date:"d M Y" }}</span></span>
+        <span class="text-end"><span class="fw-semibold d-block">{{ p.amount|money }}</span>{{ p.status|badge }}</span></a>
+    {% empty %}<div class="empty-state"><i class="fa-solid fa-receipt"></i>No payments recorded</div>{% endfor %}</div></div></div>
+  {% endif %}
+  {% if stats_bookings %}
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2>Upcoming Bookings</h2><a class="small" href="{% url 'bookings:calendar' %}">Calendar</a></div>
+    <div class="list-compact">{% for b in upcoming_bookings %}
+      <a class="item" href="{% url 'bookings:detail' b.pk %}"><span class="text-center" style="width:44px"><span class="d-block small-caps" style="font-size:.6rem">{{ b.start|date:"M" }}</span><span class="fw-bold fs-5 text-navy">{{ b.start|date:"d" }}</span></span>
+        <span class="grow"><span class="t1 d-block">{{ b.facility.name }}</span><span class="t2">{{ b.start|date:"H:i" }}–{% if b.end|date:"Ymd" != b.start|date:"Ymd" %}{{ b.end|date:"d M H:i" }}{% else %}{{ b.end|date:"H:i" }}{% endif %} · {{ b.member.full_name }} · {{ b.reference }}</span></span>{{ b.status|badge }}</a>
+    {% empty %}<div class="empty-state"><i class="fa-regular fa-calendar"></i>No upcoming bookings</div>{% endfor %}</div></div></div>
+  {% endif %}
+  <div class="col-12"><div class="card"><div class="card-header"><h2>Recent Activities</h2>{% if caps|has_cap:"view_audit" %}<a class="small" href="{% url 'audit:list' %}">Audit log</a>{% endif %}</div>
+    <div class="card-body"><ul class="timeline">{% for a in recent_activity %}
+      <li><div class="fw-semibold small">{{ a.action|action_label }} <span class="text-muted fw-normal">{{ a.object_repr }}</span></div><div class="t">{{ a.username|default:"system" }} · {{ a.timestamp|naturaltime }} · {{ a.ip_address|default:"" }}</div></li>
+    {% empty %}<li class="text-muted small">No activity yet.</li>{% endfor %}</ul></div></div></div>
+</div>
+{{ charts|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  const d = JSON.parse(document.getElementById("chart-data").textContent);
+  const P = KDA.palette, el = id => document.getElementById(id);
+  const fmt = v => Number(v).toLocaleString();
+  if (el("chartRegistrations")) new Chart(el("chartRegistrations"), {type: "bar", data: {labels: d.labels, datasets: [{label: "New registrations", data: d.registrations, backgroundColor: "#0b1f3a", hoverBackgroundColor: "#c9a54c", maxBarThickness: 34}]}, options: {maintainAspectRatio: false, plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, ticks: {precision: 0}}, x: {grid: {display: false}}}}});
+  if (el("chartStatus")) new Chart(el("chartStatus"), {type: "doughnut", data: {labels: d.status.labels, datasets: [{data: d.status.data, backgroundColor: ["#1e8a4c", "#c0392b", "#7d8aa5", "#c9a54c", "#0b1f3a"], borderWidth: 2, borderColor: "#fff"}]}, options: {maintainAspectRatio: false, cutout: "68%", plugins: {legend: {position: "bottom"}}}});
+  if (el("chartRevenue")) { const ctx = el("chartRevenue").getContext("2d"); const g = ctx.createLinearGradient(0,0,0,280); g.addColorStop(0, "rgba(201,165,76,.35)"); g.addColorStop(1, "rgba(201,165,76,0)");
+    new Chart(ctx, {type: "line", data: {labels: d.labels, datasets: [{label: "Net revenue", data: d.revenue, borderColor: "#c9a54c", backgroundColor: g, fill: true, tension: .35, pointBackgroundColor: "#0b1f3a", pointRadius: 3}]}, options: {maintainAspectRatio: false, plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => fmt(c.raw)}}}, scales: {y: {beginAtZero: true, ticks: {callback: fmt}}, x: {grid: {display: false}}}}}); }
+  if (el("chartMethods")) new Chart(el("chartMethods"), {type: "pie", data: {labels: d.collections.methods.map(m => m.label), datasets: [{data: d.collections.methods.map(m => m.value), backgroundColor: P, borderColor: "#fff", borderWidth: 2}]}, options: {maintainAspectRatio: false, plugins: {legend: {position: "bottom"}}}});
+  if (el("chartCollections")) new Chart(el("chartCollections"), {type: "bar", data: {labels: d.collections.labels, datasets: [{label: "Collected", data: d.collections.data, backgroundColor: "#2a4f86", maxBarThickness: 16}]}, options: {maintainAspectRatio: false, plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, ticks: {callback: fmt}}, x: {grid: {display: false}, ticks: {maxTicksLimit: 10}}}}});
+  if (el("chartBookings")) new Chart(el("chartBookings"), {type: "line", data: {labels: d.labels, datasets: [{label: "Bookings (excl. cancelled)", data: d.bookings.months, borderColor: "#0b1f3a", backgroundColor: "#0b1f3a", tension: .3}]}, options: {maintainAspectRatio: false, plugins: {legend: {position: "bottom"}}, scales: {y: {beginAtZero: true, ticks: {precision: 0}}, x: {grid: {display: false}}}}});
+})();
+</script>
+{% endblock %}

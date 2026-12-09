@@ -1,0 +1,8 @@
+{% load kda %}<div class="btn-group">
+  <button class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown"><i class="fa-solid fa-file-export me-1"></i>Export</button>
+  <div class="dropdown-menu dropdown-menu-end">
+    <a class="dropdown-item" href="{% query_replace export='xlsx' page=None %}"><i class="fa-regular fa-file-excel me-2 text-success"></i>Excel (.xlsx)</a>
+    <a class="dropdown-item" href="{% query_replace export='csv' page=None %}"><i class="fa-solid fa-file-csv me-2 text-primary"></i>CSV</a>
+    <a class="dropdown-item" href="{% query_replace export='pdf' page=None %}"><i class="fa-regular fa-file-pdf me-2 text-danger"></i>PDF</a>
+  </div>
+</div>

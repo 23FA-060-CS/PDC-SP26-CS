@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load kda humanize %}
+{% block title %}Backups{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'core:settings_hub' %}">Settings</a> / Backups</div><h1>Backup &amp; Recovery</h1></div>
+<form method="post" action="{% url 'core:backup_create' %}">{% csrf_token %}<button class="btn btn-primary" {% if not passphrase_set %}disabled{% endif %}><i class="fa-solid fa-database me-1"></i>Create backup now</button></form></div>
+{% if not passphrase_set %}<div class="alert alert-danger">BACKUP_PASSPHRASE is not configured in the server environment. Backups are disabled until it is set (see the Backup &amp; Recovery Guide).</div>{% endif %}
+<div class="row g-3 mb-3"><div class="col-md-4"><div class="stat-card tone-navy"><div class="label">Backup folder</div><div class="small mono mt-2">{{ backup_dir }}</div></div></div>
+<div class="col-md-4"><div class="stat-card {% if mirror %}tone-green{% else %}tone-red{% endif %}"><div class="label">Separate storage (mirror)</div><div class="small mono mt-2">{{ mirror|default:"Not configured — set BACKUP_MIRROR_DIR" }}</div></div></div>
+<div class="col-md-4"><div class="stat-card tone-gold"><div class="label">Retention</div><div class="small mt-2">Automatic backups kept {{ club.backup_retention_days }} days (min {{ club.backup_min_keep }}) · {{ usage|filesizeformat }} used</div></div></div></div>
+<div class="card table-card"><div class="card-header"><h2>Backup history</h2><span class="small text-muted">Daily automatic backups run from the server scheduler (run_daily_tasks)</span></div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Created</th><th>File</th><th>Type</th><th>Size</th><th>Encrypted</th><th>Verified</th><th>Mirrored</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for r in records %}<tr class="{% if r.deleted_at %}text-muted{% endif %}"><td class="nowrap">{{ r.created_at|date:"d M Y H:i" }}</td><td class="mono small">{{ r.filename }}<span class="sub" title="SHA-256">{{ r.sha256|slice:":16" }}…</span></td><td>{{ r.get_kind_display }}</td><td>{{ r.size_bytes|filesizeformat }}</td>
+<td>{% if r.encrypted %}<i class="fa-solid fa-lock text-success"></i>{% endif %}</td><td>{% if r.verified %}<i class="fa-solid fa-circle-check text-success"></i> <span class="small">{{ r.verified_at|date:"d M H:i" }}</span>{% else %}<i class="fa-solid fa-circle-xmark text-danger"></i>{% endif %}</td>
+<td>{% if r.mirrored %}<i class="fa-solid fa-check text-success"></i>{% else %}—{% endif %}</td><td>{% if r.deleted_at %}Removed (retention){% else %}{{ r.status }}{% endif %}{% if r.notes %}<span class="sub">{{ r.notes|truncatechars:60 }}</span>{% endif %}</td>
+<td class="text-end">{% if not r.deleted_at %}<form method="post" action="{% url 'core:backup_verify' r.pk %}">{% csrf_token %}<button class="btn btn-sm btn-light">Verify</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="9"><div class="empty-state"><i class="fa-solid fa-database"></i>No backups yet.</div></td></tr>{% endfor %}</tbody></table></div></div>
+<div class="alert alert-light border small mt-3"><i class="fa-solid fa-circle-info me-1"></i>Restoring is performed by the system administrator on the server with <code>python manage.py restore_db &lt;file&gt;</code> while the application is stopped. See the Backup &amp; Recovery Guide.</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Booking Types{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'facilities:list' %}">Facilities</a> / Types</div><h1>Facility &amp; Booking Types</h1></div>{% if caps|has_cap:"manage_facilities" %}<a class="btn btn-primary" href="{% url 'facilities:type_create' %}">Add type</a>{% endif %}</div>
+<div class="card table-card" style="max-width:760px"><table class="table align-middle"><thead><tr><th>Type</th><th>Facilities</th><th>Status</th><th></th></tr></thead><tbody>
+{% for t in types %}<tr><td><i class="fa-solid {{ t.icon }} me-2 text-gold"></i>{{ t.name }}</td><td>{{ t.n }}</td><td>{% if t.is_active %}{{ "ACTIVE"|badge }}{% else %}{{ "INACTIVE"|badge }}{% endif %}</td><td class="text-end">{% if caps|has_cap:"manage_facilities" %}<a class="btn btn-sm btn-light" href="{% url 'facilities:type_edit' t.pk %}">Edit</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

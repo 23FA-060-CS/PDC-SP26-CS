@@ -1,0 +1,17 @@
+{% extends "print_base.html" %}{% load kda %}
+{% block title %}Receipt {{ p.receipt_number }}{% endblock %}{% block doctitle %}PAYMENT RECEIPT{% if p.status == "REVERSED" %} — REVERSED{% endif %}{% endblock %}
+{% block body %}
+<div class="d-flex justify-content-between mb-3"><div><div class="small-caps">Receipt No.</div><div class="fs-5 fw-bold mono">{{ p.receipt_number }}</div></div><div class="text-end"><div class="small-caps">Date</div><div class="fw-semibold">{{ p.payment_date|date:"d F Y" }}</div><div class="small text-muted mono">{{ p.transaction_id }}</div></div></div>
+{% if club.receipt_header_note %}<p class="fst-italic small">{{ club.receipt_header_note }}</p>{% endif %}
+<table class="table table-bordered"><tbody>
+<tr><th style="width:30%">Received from</th><td>{{ p.member_name }} ({{ p.member.member_id }})</td></tr>
+<tr><th>Payment for</th><td>{{ p.category.name }}{% if p.due %} — {{ p.due.description }}{% endif %}</td></tr>
+{% if p.booking %}<tr><th>Booking</th><td>{{ p.booking.reference }} — {{ p.booking.facility.name }}, {{ p.booking.start|date:"d M Y H:i" }}</td></tr>{% endif %}
+<tr><th>Payment method</th><td>{{ p.method.name }}{% if p.reference_number %} (Ref: {{ p.reference_number }}){% endif %}</td></tr>
+{% if p.remarks %}<tr><th>Remarks</th><td>{{ p.remarks|linebreaksbr }}</td></tr>{% endif %}
+<tr style="background:var(--gold-100)"><th>Amount received</th><td class="fs-5 fw-bold">{{ club.currency }} {{ p.amount|money }}<div class="small fw-normal fst-italic">{{ club.currency }} {{ words }}</div></td></tr>
+{% if p.refunded_amount %}<tr><th>Refunded</th><td class="text-danger">{{ club.currency }} {{ p.refunded_amount|money }} · Net {{ p.net_amount|money }}</td></tr>{% endif %}
+</tbody></table>
+<div class="d-flex justify-content-between mt-5"><div class="small">Recorded by: {{ p.recorded_by }}<br>Finalised by: {{ p.finalized_by }} · {{ p.finalized_at|date:"d M Y H:i" }}</div><div class="text-center" style="width:220px"><div style="border-top:1px solid #333" class="pt-1 small">Authorised signature</div></div></div>
+<p class="text-center text-muted small mt-4">{{ club.receipt_footer }}</p>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}{% if creating %}New Booking{% else %}Edit {{ booking.reference }}{% endif %}{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'bookings:list' %}">Bookings</a> / {% if creating %}New{% else %}<a href="{% url 'bookings:detail' booking.pk %}">{{ booking.reference }}</a> / {% if reschedule %}Reschedule{% else %}Edit{% endif %}{% endif %}</div>
+<h1>{% if creating %}New Booking{% elif reschedule %}Reschedule {{ booking.reference }}{% else %}Edit {{ booking.reference }}{% endif %}</h1></div></div>
+<div class="row g-3"><div class="col-xl-8"><div class="card"><div class="card-body">
+{% include "partials/form_errors.html" %}
+<form method="post" novalidate id="booking-form">{% csrf_token %}
+  <div class="form-section-title"><i class="fa-solid fa-building"></i>Facility &amp; member</div>
+  <div class="row">{% include "partials/field.html" with field=form.facility col="col-md-6" %}{% include "partials/field.html" with field=form.member col="col-md-6" %}
+    {% include "partials/field.html" with field=form.contact_number col="col-md-6" %}{% include "partials/field.html" with field=form.event_type col="col-md-6" %}</div>
+  <div class="form-section-title"><i class="fa-regular fa-clock"></i>Schedule</div>
+  <div class="row">{% include "partials/field.html" with field=form.booking_date col="col-md-3" %}{% include "partials/field.html" with field=form.start_time col="col-md-3" %}
+    {% include "partials/field.html" with field=form.end_date col="col-md-3" %}{% include "partials/field.html" with field=form.end_time col="col-md-3" %}
+    {% include "partials/field.html" with field=form.guests col="col-md-4" %}{% include "partials/field.html" with field=form.charges col="col-md-4" %}</div>
+  <div class="row">{% include "partials/field.html" with field=form.additional_requirements col="col-12" %}
+    {% if form.reschedule_reason %}{% include "partials/field.html" with field=form.reschedule_reason col="col-12" %}{% endif %}
+    {% if form.override_reason %}{% include "partials/field.html" with field=form.override_reason col="col-12" %}{% endif %}</div>
+  <button class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>{% if creating %}Create booking{% else %}Save changes{% endif %}</button>
+  <a class="btn btn-light" href="{% if booking %}{% url 'bookings:detail' booking.pk %}{% else %}{% url 'bookings:list' %}{% endif %}">Cancel</a>
+</form></div></div></div>
+<div class="col-xl-4"><div class="card position-sticky" style="top:84px"><div class="card-header"><h2><i class="fa-solid fa-signal text-gold me-1"></i>Live availability</h2></div><div class="card-body">
+  <div id="avail" class="availability-box text-muted">Select a facility, date and times to check availability.</div>
+  <div class="small text-muted mt-3">Overlapping <strong>confirmed</strong> reservations are always blocked (including setup/cleanup buffers). Operating hours, notice period, capacity and maintenance restrictions can be overridden only by authorised managers with a documented reason.</div>
+</div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+(function(){
+  const f = document.getElementById("booking-form"), box = document.getElementById("avail");
+  const g = n => f.querySelector("[name=" + n + "]");
+  const esc = s => { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; };
+  let t;
+  function check(){
+    const fac = g("facility") ? g("facility").value : "{{ booking.facility_id|default:'' }}";
+    const p = new URLSearchParams({facility: fac || "{{ booking.facility_id|default:'' }}", date: g("booking_date").value, start: g("start_time").value, end: g("end_time").value,
+      end_date: g("end_date").value, guests: g("guests").value || 0, member: g("member") ? g("member").value : "", exclude: "{{ booking.pk|default:'' }}"});
+    if (!p.get("facility") || !p.get("date") || !p.get("start") || !p.get("end")) return;
+    fetch("{% url 'bookings:availability' %}?" + p, {credentials: "same-origin"}).then(r => r.json()).then(d => {
+      if (d.ok === null) return;
+      let h = d.ok ? '<div class="text-success fw-semibold mb-2"><i class="fa-solid fa-circle-check me-1"></i>Available</div>' : (d.conflicts.length ? '<div class="text-danger fw-semibold mb-2"><i class="fa-solid fa-circle-xmark me-1"></i>Not available</div>' : '<div class="text-warning fw-semibold mb-2"><i class="fa-solid fa-triangle-exclamation me-1"></i>Restrictions apply</div>');
+      d.conflicts.forEach(c => h += '<div class="text-danger small mb-1">• ' + esc(c) + '</div>');
+      d.violations.forEach(c => h += '<div class="text-warning-emphasis small mb-1">• ' + esc(c) + '</div>');
+      d.warnings.forEach(c => h += '<div class="text-muted small mb-1">• ' + esc(c) + '</div>');
+      h += '<hr class="my-2"><div class="small">Calculated charges: <strong>' + Number(d.charges).toLocaleString(undefined, {minimumFractionDigits: 2}) + '</strong>' + (d.advance_percent ? ' · suggested advance ' + d.advance_percent + '%' : '') + (d.capacity ? ' · capacity ' + d.capacity : '') + '</div>';
+      if (d.day.length) { h += '<div class="small mt-2 fw-semibold">Bookings that day:</div>'; d.day.forEach(b => h += '<div class="small">' + esc(b.from) + ' → ' + esc(b.to) + ' · ' + esc(b.ref) + ' (' + esc(b.status.toLowerCase()) + ')</div>'); }
+      box.className = "availability-box"; box.innerHTML = h;
+    });
+  }
+  f.addEventListener("change", () => { clearTimeout(t); t = setTimeout(check, 250); });
+  check();
+})();
+</script>{% endblock %}

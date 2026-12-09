@@ -1,0 +1,8 @@
+{% load kda %}<ul class="nav nav-tabs-clean mb-3">
+  <li class="nav-item"><a class="nav-link {% if active == 'overview' %}active{% endif %}" href="{% url 'memberships:overview' %}">Overview</a></li>
+  <li class="nav-item"><a class="nav-link {% if active == 'applications' %}active{% endif %}" href="{% url 'memberships:applications' %}">Applications</a></li>
+  <li class="nav-item"><a class="nav-link {% if active == 'expiry' %}active{% endif %}" href="{% url 'memberships:expiry' %}">Expiry Tracking</a></li>
+  <li class="nav-item"><a class="nav-link {% if active == 'history' %}active{% endif %}" href="{% url 'memberships:history' %}">Renewal &amp; History</a></li>
+  <li class="nav-item"><a class="nav-link {% if active == 'categories' %}active{% endif %}" href="{% url 'memberships:category_list' %}">Categories</a></li>
+  <li class="nav-item"><a class="nav-link {% if active == 'plans' %}active{% endif %}" href="{% url 'memberships:plan_list' %}">Plans &amp; Fees</a></li>
+</ul>

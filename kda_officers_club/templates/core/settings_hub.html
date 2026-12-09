@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'core:dashboard' %}">Dashboard</a> / Settings</div><h1>Settings</h1></div></div>
+<div class="row g-3">
+{% if caps|has_cap:"manage_settings" %}<div class="col-md-6 col-xl-4"><a class="stat-card tone-navy" href="{% url 'core:settings' %}"><div class="icon"><i class="fa-solid fa-landmark"></i></div><div class="label">Club profile &amp; policies</div><div class="hint mt-2">Name, logo, address, contacts, receipt &amp; card design, alert rules, retention</div></a></div>{% endif %}
+<div class="col-md-6 col-xl-4"><a class="stat-card tone-gold" href="{% url 'memberships:category_list' %}"><div class="icon"><i class="fa-solid fa-layer-group"></i></div><div class="label">Membership categories</div><div class="hint mt-2">Create, modify and deactivate categories</div></a></div>
+<div class="col-md-6 col-xl-4"><a class="stat-card tone-gold" href="{% url 'memberships:plan_list' %}"><div class="icon"><i class="fa-solid fa-tags"></i></div><div class="label">Membership plans &amp; fees</div><div class="hint mt-2">Durations, registration / membership / renewal fees</div></a></div>
+{% if caps|has_cap:"view_finance" %}<div class="col-md-6 col-xl-4"><a class="stat-card tone-green" href="{% url 'finance:config' %}"><div class="icon"><i class="fa-solid fa-money-check-dollar"></i></div><div class="label">Payment types &amp; methods</div><div class="hint mt-2">Charge categories, partial payment rules, methods</div></a></div>{% endif %}
+{% if caps|has_cap:"view_bookings" %}<div class="col-md-6 col-xl-4"><a class="stat-card tone-blue" href="{% url 'facilities:list' %}"><div class="icon"><i class="fa-solid fa-building-columns"></i></div><div class="label">Facilities, charges &amp; booking policies</div><div class="hint mt-2">Capacity, operating hours, buffers, notice, approval</div></a></div>{% endif %}
+{% if caps|has_cap:"manage_staff" %}<div class="col-md-6 col-xl-4"><a class="stat-card tone-red" href="{% url 'accounts:role_list' %}"><div class="icon"><i class="fa-solid fa-user-lock"></i></div><div class="label">Staff permissions</div><div class="hint mt-2">Roles and the permissions they grant</div></a></div>{% endif %}
+{% if caps|has_cap:"import_members" %}<div class="col-md-6 col-xl-4"><a class="stat-card tone-amber" href="{% url 'imports:list' %}"><div class="icon"><i class="fa-solid fa-file-import"></i></div><div class="label">Import member data</div><div class="hint mt-2">Excel / CSV migration with preview and approval</div></a></div>{% endif %}
+{% if caps|has_cap:"manage_backups" %}<div class="col-md-6 col-xl-4"><a class="stat-card tone-navy" href="{% url 'core:backups' %}"><div class="icon"><i class="fa-solid fa-database"></i></div><div class="label">Backup &amp; recovery</div><div class="hint mt-2">Encrypted backups, verification, retention</div></a></div>{% endif %}
+</div>
+{% endblock %}

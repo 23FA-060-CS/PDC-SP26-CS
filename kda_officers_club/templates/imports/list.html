@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Import Members{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'core:settings_hub' %}">Settings</a> / Import</div><h1>Import Existing Member Data</h1></div><a class="btn btn-light" href="{% url 'imports:template' %}"><i class="fa-regular fa-file-excel me-1 text-success"></i>Download import template</a></div>
+<div class="row g-3"><div class="col-lg-5"><div class="card"><div class="card-body">
+<ol class="small text-muted ps-3"><li>Download the template, or use your existing Excel/CSV sheet.</li><li>Upload the file and map its columns to system fields.</li><li>Review the validation preview: invalid and duplicate rows are flagged.</li><li>An authorised officer approves the import. Existing members are <strong>never</strong> overwritten.</li></ol>
+<form method="post" enctype="multipart/form-data" action="{% url 'imports:upload' %}">{% csrf_token %}{% for field in form %}{% include "partials/field.html" with col="col-12" %}{% endfor %}<button class="btn btn-primary"><i class="fa-solid fa-upload me-1"></i>Upload &amp; map columns</button></form></div></div></div>
+<div class="col-lg-7"><div class="card table-card"><div class="card-header"><h2>Import history</h2></div><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>#</th><th>File</th><th>Uploaded</th><th>Rows</th><th>Valid / Invalid / Dup</th><th>Imported</th><th>Status</th></tr></thead>
+<tbody>{% for b in batches %}<tr data-href="{% if b.status == 'UPLOADED' %}{% url 'imports:mapping' b.pk %}{% else %}{% url 'imports:detail' b.pk %}{% endif %}" class="row-link"><td>{{ b.pk }}</td><td class="small">{{ b.original_name }}</td><td class="small">{{ b.uploaded_at|date:"d M Y H:i" }}<span class="sub">{{ b.uploaded_by }}</span></td><td>{{ b.total_rows }}</td>
+<td><span class="text-success">{{ b.valid_rows }}</span> / <span class="text-danger">{{ b.invalid_rows }}</span> / <span class="text-warning">{{ b.duplicate_rows }}</span></td><td>{{ b.imported_rows }}</td><td>{{ b.status|badge:b.get_status_display }}</td></tr>
+{% empty %}<tr><td colspan="7"><div class="empty-state">No imports yet.</div></td></tr>{% endfor %}</tbody></table></div></div></div></div>
+{% endblock %}

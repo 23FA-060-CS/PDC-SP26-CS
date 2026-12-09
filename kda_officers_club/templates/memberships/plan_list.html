@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Membership Plans{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'memberships:overview' %}">Memberships</a> / Plans</div><h1>Membership Plans &amp; Fees</h1></div>
+  {% if caps|has_cap:"manage_membership_config" %}<a class="btn btn-primary" href="{% url 'memberships:plan_create' %}"><i class="fa-solid fa-plus me-1"></i>Add plan</a>{% endif %}</div>
+{% include "memberships/_tabs.html" with active="plans" %}
+{% if not plans %}<div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i>No membership plans configured. Add the club's official plans and fees before registering members.</div>{% endif %}
+<div class="card table-card"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Plan</th><th>Category</th><th>Type</th><th>Duration</th><th class="text-end">Registration</th><th class="text-end">Membership</th><th class="text-end">Renewal</th><th class="text-end">Members</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for p in plans %}<tr><td class="fw-semibold">{{ p.name }}<span class="sub">{{ p.benefits|truncatechars:60 }}</span></td><td>{{ p.category.name }}</td><td>{{ p.get_plan_type_display }}</td><td>{% if p.months %}{{ p.months }} month{{ p.months|pluralize }}{% else %}Lifetime{% endif %}</td>
+<td class="text-end">{{ p.registration_fee|money }}</td><td class="text-end">{{ p.membership_fee|money }}</td><td class="text-end">{{ p.renewal_fee|money }}</td><td class="text-end">{{ p.n }}</td>
+<td>{% if p.is_active %}{{ "ACTIVE"|badge }}{% else %}{{ "INACTIVE"|badge }}{% endif %}</td><td class="text-end">{% if caps|has_cap:"manage_membership_config" %}<a class="btn btn-sm btn-light" href="{% url 'memberships:plan_edit' p.pk %}">Edit</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="10"><div class="empty-state">No plans configured</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

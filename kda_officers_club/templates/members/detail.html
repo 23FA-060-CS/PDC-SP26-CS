@@ -1,0 +1,207 @@
+{% extends "base.html" %}{% load kda humanize %}
+{% block title %}{{ member.full_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="crumbs"><a href="{% url 'members:list' %}">Members</a> / {{ member.member_id }}</div><h1>Member Profile</h1></div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-light" href="{% url 'members:print' member.pk %}" target="_blank"><i class="fa-solid fa-print me-1"></i>Print profile</a>
+    {% if caps|has_cap:"manage_members" and not member.is_archived %}<a class="btn btn-light" href="{% url 'members:edit' member.pk %}"><i class="fa-solid fa-pen me-1"></i>Edit</a>{% endif %}
+    {% if caps|has_cap:"record_payment" and not member.is_archived %}<a class="btn btn-gold" href="{% url 'finance:payment_create' %}?member={{ member.pk }}"><i class="fa-solid fa-receipt me-1"></i>Record payment</a>{% endif %}
+    {% if caps|has_cap:"manage_bookings" and not member.is_archived %}<a class="btn btn-primary" href="{% url 'bookings:create' %}?member={{ member.pk }}"><i class="fa-solid fa-calendar-plus me-1"></i>New booking</a>{% endif %}
+  </div>
+</div>
+{% if member.is_archived %}<div class="alert alert-secondary"><i class="fa-solid fa-box-archive me-2"></i>This member was archived on {{ member.archived_at|date:"d M Y H:i" }} by {{ member.archived_by }}. Reason: {{ member.archive_reason }}
+  {% if caps|has_cap:"archive_members" %}<form method="post" action="{% url 'members:restore' member.pk %}" class="d-inline ms-2">{% csrf_token %}<button class="btn btn-sm btn-primary">Restore member</button></form>{% endif %}</div>{% endif %}
+
+<div class="profile-hero mb-3">
+  <div class="d-flex gap-4 align-items-center flex-wrap position-relative" style="z-index:1">
+    <div class="avatar avatar-lg">{% if member.photo %}<img src="{% url 'members:photo' member.pk %}" alt="">{% else %}{{ member.initials }}{% endif %}</div>
+    <div class="flex-grow-1">
+      <div class="small-caps" style="color:var(--gold-400)">{{ member.category.name }}{% if member.plan %} · {{ member.plan.name }}{% endif %}</div>
+      <h2>{{ member.full_name }}</h2>
+      <div class="meta mt-1"><span class="mono me-3"><i class="fa-solid fa-id-badge me-1"></i>{{ member.member_id }}</span>
+        <span class="me-3"><i class="fa-solid fa-phone me-1"></i>{{ member.mobile }}</span>
+        {% if member.designation %}<span class="me-3"><i class="fa-solid fa-briefcase me-1"></i>{{ member.designation }}{% if member.organization %}, {{ member.organization }}{% endif %}</span>{% endif %}</div>
+    </div>
+    <div class="text-end">
+      <div class="mb-2">{{ member.effective_status|badge:member.effective_status_label }}</div>
+      <div class="meta">Expiry</div>
+      <div class="fs-5 fw-bold" style="color:#fff">{{ member.membership_expiry|date:"d M Y"|default:"Lifetime" }}</div>
+      {% if member.days_to_expiry is not None and member.status == "ACTIVE" %}<div class="meta">{% if member.days_to_expiry >= 0 %}{{ member.days_to_expiry }} days remaining{% else %}expired {{ member.days_to_expiry|stringformat:"d"|slice:"1:" }} days ago{% endif %}</div>{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if outstanding %}<div class="alert alert-warning d-flex align-items-center"><i class="fa-solid fa-file-invoice-dollar me-2"></i>Outstanding dues: <strong class="ms-1">{{ club.currency }} {{ outstanding|money }}</strong><a class="ms-auto btn btn-sm btn-warning" href="?tab=payments">View dues</a></div>{% endif %}
+
+<div class="card">
+  <ul class="nav nav-tabs-clean px-3">
+    <li class="nav-item"><a class="nav-link {% if tab == 'overview' %}active{% endif %}" href="?tab=overview">Overview</a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'membership' %}active{% endif %}" href="?tab=membership">Membership &amp; History</a></li>
+    {% if payments is not None %}<li class="nav-item"><a class="nav-link {% if tab == 'payments' %}active{% endif %}" href="?tab=payments">Payments &amp; Dues</a></li>{% endif %}
+    <li class="nav-item"><a class="nav-link {% if tab == 'bookings' %}active{% endif %}" href="?tab=bookings">Bookings</a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'family' %}active{% endif %}" href="?tab=family">Family &amp; Dependents</a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'documents' %}active{% endif %}" href="?tab=documents">Documents</a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'card' %}active{% endif %}" href="?tab=card">Membership Card</a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'activity' %}active{% endif %}" href="?tab=activity">Activity</a></li>
+  </ul>
+  <div class="card-body">
+  {% if tab == "overview" %}
+    <div class="form-section-title">Personal information</div>
+    <dl class="dl-grid mb-4">
+      <div><dt>Full name</dt><dd>{{ member.full_name }}</dd></div><div><dt>Father name</dt><dd>{{ member.father_name|default:"—" }}</dd></div>
+      <div><dt>CNIC</dt><dd class="mono">{{ member.cnic|cnic:user|default:"—" }}</dd></div>
+      <div><dt>Date of birth</dt><dd>{% if caps|has_cap:"view_sensitive" %}{{ member.date_of_birth|date:"d M Y"|default:"—" }}{% else %}{% if member.date_of_birth %}Restricted{% else %}—{% endif %}{% endif %}</dd></div>
+      <div><dt>Gender</dt><dd>{{ member.get_gender_display|default:"—" }}</dd></div><div><dt>Mobile</dt><dd>{{ member.mobile }}</dd></div>
+      <div><dt>Alternative contact</dt><dd>{{ member.alt_mobile|default:"—" }}</dd></div><div><dt>Email</dt><dd>{{ member.email|default:"—" }}</dd></div>
+      <div style="grid-column: 1/-1"><dt>Residential address</dt><dd>{{ member.address|default:"—"|linebreaksbr }}</dd></div>
+    </dl>
+    <div class="form-section-title">Official information</div>
+    <dl class="dl-grid mb-4">
+      <div><dt>Designation</dt><dd>{{ member.designation|default:"—" }}</dd></div><div><dt>Department</dt><dd>{{ member.department|default:"—" }}</dd></div>
+      <div><dt>Organization</dt><dd>{{ member.organization|default:"—" }}</dd></div><div><dt>Service number</dt><dd>{{ member.service_number|default:"—" }}</dd></div>
+      <div><dt>Rank / Grade</dt><dd>{{ member.rank_grade|default:"—" }}</dd></div><div><dt>Retirement status</dt><dd>{{ member.get_retirement_status_display|default:"—" }}</dd></div>
+      <div><dt>Sponsoring officer</dt><dd>{{ member.sponsoring_officer|default:"—" }}</dd></div>
+    </dl>
+    <div class="form-section-title">Emergency contact &amp; notes</div>
+    <dl class="dl-grid">
+      <div><dt>Emergency contact</dt><dd>{{ member.emergency_contact_name|default:"—" }}{% if member.emergency_contact_relation %} ({{ member.emergency_contact_relation }}){% endif %}</dd></div>
+      <div><dt>Emergency phone</dt><dd>{{ member.emergency_contact_phone|default:"—" }}</dd></div>
+      <div><dt>Registered by</dt><dd>{{ member.created_by|default:"—" }} on {{ member.created_at|date:"d M Y" }}</dd></div>
+      <div style="grid-column: 1/-1"><dt>Administrative notes</dt><dd>{{ member.notes|default:"—"|linebreaksbr }}</dd></div>
+    </dl>
+    {% if caps|has_cap:"archive_members" and not member.is_archived %}
+      <hr><button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#archiveModal"><i class="fa-solid fa-box-archive me-1"></i>Archive member</button>
+      {% url 'members:archive' member.pk as archive_url %}{% include "partials/reason_modal.html" with id="archiveModal" title="Archive member" action=archive_url button="Archive" btn_class="btn-danger" required=1 note="Archived members are hidden from active lists but all history is preserved. They can be restored later." %}
+    {% endif %}
+
+  {% elif tab == "membership" %}
+    <div class="row g-3 mb-4">
+      <div class="col-md-3"><div class="small-caps">Status</div><div class="mt-1">{{ member.effective_status|badge:member.effective_status_label }}</div></div>
+      <div class="col-md-3"><div class="small-caps">Plan</div><div class="fw-semibold mt-1">{{ member.plan.name|default:"Not assigned" }}</div></div>
+      <div class="col-md-3"><div class="small-caps">Start</div><div class="fw-semibold mt-1">{{ member.membership_start|date:"d M Y"|default:"—" }}</div></div>
+      <div class="col-md-3"><div class="small-caps">Expiry</div><div class="fw-semibold mt-1">{{ member.membership_expiry|date:"d M Y"|default:"Lifetime / not set" }}</div></div>
+    </div>
+    {% if not member.is_archived %}
+    <div class="d-flex flex-wrap gap-2 mb-4">
+      {% if member.status == "PENDING" and caps|has_cap:"approve_applications" %}<a class="btn btn-primary" href="{% url 'memberships:applications' %}"><i class="fa-solid fa-check me-1"></i>Review application</a>{% endif %}
+      {% if caps|has_cap:"manage_memberships" %}
+        {% if member.status == "ACTIVE" or member.status == "EXPIRED" %}<button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#renewModal"><i class="fa-solid fa-rotate me-1"></i>Renew / change plan</button>
+          <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#suspendModal"><i class="fa-solid fa-pause me-1"></i>Suspend</button>{% endif %}
+        {% if member.status == "SUSPENDED" %}<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#reinstateModal"><i class="fa-solid fa-play me-1"></i>Reinstate</button>{% endif %}
+        {% if member.status == "CANCELLED" %}<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#activateModal"><i class="fa-solid fa-power-off me-1"></i>Re-activate</button>{% endif %}
+        {% if member.status == "ACTIVE" and member.effective_status == "EXPIRED" %}<form method="post" action="{% url 'memberships:action' member.pk 'expire' %}" class="d-inline">{% csrf_token %}<button class="btn btn-light"><i class="fa-solid fa-calendar-xmark me-1"></i>Mark as expired</button></form>{% endif %}
+        {% if member.status != "CANCELLED" and member.status != "REJECTED" %}<button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelModal"><i class="fa-solid fa-ban me-1"></i>Cancel membership</button>{% endif %}
+      {% endif %}
+    </div>
+    {% url 'memberships:action' member.pk 'suspend' as u1 %}{% include "partials/reason_modal.html" with id="suspendModal" title="Suspend membership" action=u1 button="Suspend" btn_class="btn-warning" required=1 %}
+    {% url 'memberships:action' member.pk 'reinstate' as u2 %}{% include "partials/reason_modal.html" with id="reinstateModal" title="Reinstate membership" action=u2 button="Reinstate" required=1 %}
+    {% url 'memberships:action' member.pk 'cancel' as u3 %}{% include "partials/reason_modal.html" with id="cancelModal" title="Cancel membership" action=u3 button="Cancel membership" btn_class="btn-danger" required=1 note="Cancellation is recorded in membership history. It can be re-activated later by an authorised officer." %}
+    {% url 'memberships:action' member.pk 'activate' as u4 %}{% include "partials/reason_modal.html" with id="activateModal" title="Re-activate membership" action=u4 button="Re-activate" required=1 %}
+    <div class="modal fade" id="renewModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <form method="post" action="{% url 'memberships:renew' member.pk %}">{% csrf_token %}
+        <div class="modal-header"><h5 class="modal-title">Renew membership</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body"><div class="row">{% for field in renew_form %}{% include "partials/field.html" with col="col-12" %}{% endfor %}</div>
+          <div class="small text-muted">Current expiry: {{ member.membership_expiry|date:"d M Y"|default:"—" }}. The renewal fee from the selected plan is added as a due.</div></div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button><button class="btn btn-gold">Renew</button></div>
+      </form></div></div></div>
+    {% endif %}
+    <h6 class="mb-3">Membership history</h6>
+    <div class="table-responsive"><table class="table table-sm align-middle">
+      <thead><tr><th>Date</th><th>Action</th><th>Plan</th><th>Period</th><th>Status change</th><th>Fee</th><th>Reason</th><th>By</th></tr></thead>
+      <tbody>{% for r in records %}<tr><td class="nowrap">{{ r.created_at|date:"d M Y H:i" }}</td><td class="fw-semibold">{{ r.get_action_display }}</td><td>{{ r.plan_name|default:"—" }}</td>
+        <td class="nowrap">{{ r.start_date|date:"d M Y"|default:"" }}{% if r.start_date %} → {{ r.end_date|date:"d M Y"|default:"Lifetime" }}{% endif %}</td>
+        <td>{% if r.previous_status %}{{ r.previous_status|badge }} →{% endif %} {{ r.new_status|badge }}</td><td>{% if r.fee_amount %}{{ r.fee_amount|money }}{% endif %}</td>
+        <td class="small">{{ r.reason }}</td><td class="small">{{ r.performed_by|default:"" }}</td></tr>
+      {% empty %}<tr><td colspan="8" class="text-muted">No history.</td></tr>{% endfor %}</tbody></table></div>
+
+  {% elif tab == "payments" and payments is not None %}
+    <div class="d-flex justify-content-between align-items-center mb-2"><h6 class="mb-0">Dues &amp; invoices</h6>
+      {% if caps|has_cap:"record_payment" %}<a class="btn btn-sm btn-light" href="{% url 'finance:due_create' %}?member={{ member.pk }}"><i class="fa-solid fa-plus me-1"></i>Add due / charge</a>{% endif %}</div>
+    <div class="table-responsive mb-4"><table class="table table-sm align-middle">
+      <thead><tr><th>Ref</th><th>Description</th><th>Category</th><th>Due date</th><th class="text-end">Amount</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th>Status</th><th></th></tr></thead>
+      <tbody>{% for d in dues %}<tr><td class="mono">{{ d.reference }}</td><td>{{ d.description }}</td><td>{{ d.category.name }}</td><td class="nowrap">{{ d.due_date|date:"d M Y" }}</td>
+        <td class="text-end">{{ d.amount|money }}</td><td class="text-end">{{ d.paid_amount|money }}</td><td class="text-end fw-semibold">{{ d.balance|money }}</td><td>{{ d.status|badge }}</td>
+        <td class="text-end">{% if d.balance and caps|has_cap:"record_payment" %}<a class="btn btn-sm btn-gold" href="{% url 'finance:payment_create' %}?due={{ d.pk }}">Pay</a>{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="9" class="text-muted">No dues recorded.</td></tr>{% endfor %}</tbody>
+      {% if dues %}<tfoot><tr><th colspan="6" class="text-end">Total outstanding</th><th class="text-end">{{ outstanding|money }}</th><th colspan="2"></th></tr></tfoot>{% endif %}</table></div>
+    <h6>Complete payment history</h6>
+    <div class="table-responsive"><table class="table table-sm table-hover align-middle">
+      <thead><tr><th>Date</th><th>Transaction</th><th>Receipt</th><th>Category</th><th>Method</th><th class="text-end">Amount</th><th>Status</th><th>Recorded by</th></tr></thead>
+      <tbody>{% for p in payments %}<tr data-href="{% url 'finance:payment_detail' p.pk %}" class="row-link"><td class="nowrap">{{ p.payment_date|date:"d M Y" }}</td><td class="mono">{{ p.transaction_id }}</td><td class="mono">{{ p.receipt_number|default:"—" }}</td>
+        <td>{{ p.category.name }}</td><td>{{ p.method.name }}</td><td class="text-end fw-semibold">{{ p.amount|money }}</td><td>{{ p.status|badge }}</td><td class="small">{{ p.recorded_by }}</td></tr>
+      {% empty %}<tr><td colspan="8" class="text-muted">No payments recorded.</td></tr>{% endfor %}</tbody></table></div>
+
+  {% elif tab == "bookings" %}
+    <div class="table-responsive"><table class="table table-sm table-hover align-middle">
+      <thead><tr><th>Reference</th><th>Facility</th><th>Date &amp; time</th><th>Event</th><th class="text-end">Charges</th><th>Payment</th><th>Status</th></tr></thead>
+      <tbody>{% for b in bookings %}<tr data-href="{% url 'bookings:detail' b.pk %}" class="row-link"><td class="mono">{{ b.reference }}</td><td>{{ b.facility.name }}</td>
+        <td class="nowrap">{{ b.start|date:"d M Y H:i" }} – {{ b.end|date:"H:i" }}</td><td>{{ b.event_type|default:"—" }}</td><td class="text-end">{{ b.charges|money }}</td><td>{{ b.payment_status|badge }}</td><td>{{ b.status|badge }}</td></tr>
+      {% empty %}<tr><td colspan="7" class="text-muted">No bookings.</td></tr>{% endfor %}</tbody></table></div>
+
+  {% elif tab == "family" %}
+    {% if member.family_information %}<div class="mb-3"><div class="small-caps">Family information</div><p class="mt-1">{{ member.family_information|linebreaksbr }}</p></div>{% endif %}
+    <div class="d-flex justify-content-between align-items-center mb-2"><h6 class="mb-0">Dependents</h6>
+      {% if caps|has_cap:"manage_members" and not member.is_archived %}<a href="{% url 'members:dependent_create' member.pk %}" class="btn btn-sm btn-primary"><i class="fa-solid fa-plus me-1"></i>Add dependent</a>{% endif %}</div>
+    <div class="table-responsive"><table class="table table-sm align-middle">
+      <thead><tr><th>Name</th><th>Relationship</th><th>Date of birth</th><th>CNIC / B-Form</th><th>Phone</th><th>Card holder</th><th></th></tr></thead>
+      <tbody>{% for d in dependents %}<tr><td class="fw-semibold">{{ d.full_name }}</td><td>{{ d.relationship }}</td><td class="nowrap">{{ d.date_of_birth|date:"d M Y"|default:"—" }}</td>
+        <td class="mono">{{ d.cnic|cnic:user|default:"—" }}</td><td>{{ d.phone|default:"—" }}</td><td>{% if d.is_card_holder %}<i class="fa-solid fa-check text-success"></i>{% endif %}</td>
+        <td class="text-end">{% if caps|has_cap:"manage_members" %}<a class="btn btn-sm btn-light" href="{% url 'members:dependent_edit' member.pk d.pk %}">Edit</a>
+          <form method="post" action="{% url 'members:dependent_delete' member.pk d.pk %}" class="d-inline" data-confirm="Remove this dependent?">{% csrf_token %}<button class="btn btn-sm btn-light text-danger" data-no-spinner="1"><i class="fa-solid fa-trash"></i></button></form>{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="7" class="text-muted">No dependents recorded.</td></tr>{% endfor %}</tbody></table></div>
+
+  {% elif tab == "documents" %}
+    {% if caps|has_cap:"manage_members" and not member.is_archived %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'members:document_upload' member.pk %}" class="row g-2 align-items-end mb-4 p-3 rounded" style="background:var(--grey-50)">{% csrf_token %}
+      <div class="col-md-4"><label class="form-label">Title</label>{{ document_form.title }}</div>
+      <div class="col-md-3"><label class="form-label">Type</label>{{ document_form.doc_type }}</div>
+      <div class="col-md-3"><label class="form-label">File</label>{{ document_form.file }}</div>
+      <div class="col-md-2"><button class="btn btn-primary w-100"><i class="fa-solid fa-upload me-1"></i>Upload</button></div>
+      <div class="col-12 form-text">PDF, images, Word or Excel, max 10 MB. Files are stored privately and only served to authorised staff.</div>
+    </form>{% endif %}
+    <div class="table-responsive"><table class="table table-sm align-middle">
+      <thead><tr><th>Title</th><th>Type</th><th>File</th><th>Uploaded</th><th>By</th><th></th></tr></thead>
+      <tbody>{% for d in documents %}<tr><td class="fw-semibold">{{ d.title }}</td><td>{{ d.get_doc_type_display }}</td><td class="small">{{ d.original_name }}</td><td class="nowrap">{{ d.uploaded_at|date:"d M Y" }}</td><td class="small">{{ d.uploaded_by }}</td>
+        <td class="text-end">{% if caps|has_cap:"manage_members" or caps|has_cap:"view_sensitive" %}<a class="btn btn-sm btn-light" href="{% url 'members:document_download' member.pk d.pk %}"><i class="fa-solid fa-download"></i></a>{% endif %}
+          {% if caps|has_cap:"manage_members" %}<form method="post" action="{% url 'members:document_delete' member.pk d.pk %}" class="d-inline" data-confirm="Delete this document permanently?">{% csrf_token %}<button class="btn btn-sm btn-light text-danger" data-no-spinner="1"><i class="fa-solid fa-trash"></i></button></form>{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="6" class="text-muted">No documents uploaded.</td></tr>{% endfor %}</tbody></table></div>
+
+  {% elif tab == "card" %}
+    <div class="row g-4">
+      <div class="col-lg-5">
+        {% with card=cards.0 %}{% if card and card.is_active %}
+          <div class="small-caps mb-2">Current card</div>
+          <div class="border rounded-3 p-3 mb-3"><div class="fw-bold mono">{{ card.card_number }}</div><div class="small text-muted">Issued {{ card.issued_at|date:"d M Y H:i" }} by {{ card.issued_by }}</div></div>
+          <div class="d-flex gap-2 mb-3"><a class="btn btn-primary" target="_blank" href="{% url 'members:card_pdf' member.pk card.pk %}"><i class="fa-solid fa-print me-1"></i>Print card</a>
+            <a class="btn btn-light" href="{% url 'members:card_pdf' member.pk card.pk %}?download=1"><i class="fa-regular fa-file-pdf me-1"></i>Download PDF</a>
+            <a class="btn btn-light" target="_blank" href="{% url 'verify_card' card.token %}"><i class="fa-solid fa-qrcode me-1"></i>Verify</a></div>
+        {% else %}<div class="empty-state"><i class="fa-regular fa-id-card"></i>No active card issued.</div>{% endif %}{% endwith %}
+        {% if caps|has_cap:"issue_cards" and member.status == "ACTIVE" and not member.is_archived %}
+        <form method="post" action="{% url 'members:card_issue' member.pk %}" class="p-3 rounded" style="background:var(--grey-50)">{% csrf_token %}
+          <label class="form-label">{% if cards and cards.0.is_active %}Reason for reissue <span class="required-mark">*</span>{% else %}Remarks (optional){% endif %}</label>
+          <input name="reason" class="form-control mb-2" placeholder="e.g. Lost card, renewal, damaged">
+          <button class="btn btn-gold"><i class="fa-solid fa-id-card me-1"></i>{% if cards and cards.0.is_active %}Reissue card{% else %}Generate card{% endif %}</button>
+          <div class="form-text">Reissuing deactivates the previous card; its QR code will verify as superseded.</div>
+        </form>{% elif member.status != "ACTIVE" %}<div class="alert alert-light small">Cards can be issued only for active memberships.</div>{% endif %}
+      </div>
+      <div class="col-lg-7"><div class="small-caps mb-2">Card history</div>
+        <table class="table table-sm"><thead><tr><th>Card number</th><th>Issued</th><th>Valid until</th><th>Status</th><th>Reason</th></tr></thead>
+        <tbody>{% for c in cards %}<tr><td class="mono">{{ c.card_number }}</td><td class="nowrap">{{ c.issued_at|date:"d M Y" }}</td><td class="nowrap">{{ c.valid_until|date:"d M Y"|default:"Lifetime" }}</td>
+          <td>{% if c.is_active %}{{ "ACTIVE"|badge }}{% else %}{{ "INACTIVE"|badge:"Superseded" }}{% endif %}</td><td class="small">{{ c.reissue_reason }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-muted">No cards issued.</td></tr>{% endfor %}</tbody></table></div>
+    </div>
+
+  {% elif tab == "activity" %}
+    <div class="row"><div class="col-lg-7"><div class="small-caps mb-3">Record activity (audit trail)</div>
+      <ul class="timeline">{% for a in activity %}<li><div class="fw-semibold small">{{ a.action|action_label }}{% if a.message %} <span class="text-muted fw-normal">— {{ a.message|truncatechars:120 }}</span>{% endif %}</div>
+        {% if a.changes %}<div class="small text-muted">{% for k, v in a.changes.items %}{{ k }}{% if not forloop.last %}, {% endif %}{% endfor %} changed</div>{% endif %}
+        <div class="t">{{ a.username|default:"system" }} · {{ a.timestamp|date:"d M Y H:i" }} · {{ a.ip_address|default:"" }}</div></li>
+      {% empty %}<li class="text-muted small">No activity recorded.</li>{% endfor %}</ul></div>
+      <div class="col-lg-5"><div class="small-caps mb-3">Recent check-ins</div>
+        <table class="table table-sm"><tbody>{% for c in checkins %}<tr><td class="nowrap">{{ c.check_in_at|date:"d M Y H:i" }}</td><td class="nowrap">{{ c.check_out_at|date:"H:i"|default:"—" }}</td><td>{{ c.guests_count }} guest{{ c.guests_count|pluralize }}</td></tr>
+        {% empty %}<tr><td class="text-muted">No check-ins.</td></tr>{% endfor %}</tbody></table></div></div>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

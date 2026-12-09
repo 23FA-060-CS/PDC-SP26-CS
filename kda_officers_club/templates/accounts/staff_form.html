@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Staff Account{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'accounts:staff_list' %}">Staff</a> / {% if creating %}New{% else %}{{ staff.username }}{% endif %}</div><h1>{% if creating %}New Staff Account{% else %}Edit {{ staff.display_name }}{% endif %}</h1></div></div>
+<form method="post" novalidate>{% csrf_token %}{% include "partials/form_errors.html" %}
+<div class="row g-3"><div class="col-lg-6"><div class="card"><div class="card-body"><div class="form-section-title">Account</div><div class="row">
+{% include "partials/field.html" with field=form.username %}{% include "partials/field.html" with field=form.email %}{% include "partials/field.html" with field=form.first_name %}{% include "partials/field.html" with field=form.last_name %}
+{% include "partials/field.html" with field=form.phone %}{% include "partials/field.html" with field=form.designation %}
+{% if form.password1 %}{% include "partials/field.html" with field=form.password1 %}{% include "partials/field.html" with field=form.password2 %}<div class="col-12 small text-muted mb-3">Minimum 10 characters, not common or entirely numeric. The user will be required to change it at first login.</div>{% endif %}
+{% include "partials/field.html" with field=form.is_active %}{% if form.is_super_admin %}{% include "partials/field.html" with field=form.is_super_admin %}{% endif %}</div></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-body"><div class="form-section-title">Role &amp; permissions</div><div class="row">{% include "partials/field.html" with field=form.role col="col-12" %}</div>
+<label class="form-label">Additional permissions</label><div class="perm-grid border rounded-3 p-2" style="max-height:380px;overflow:auto">{% for cb in form.extra_permissions %}<label>{{ cb.tag }} <span>{{ cb.choice_label }}</span></label>{% endfor %}</div>
+<div class="form-text">Permissions are enforced on the server for every page and action — not only by hiding buttons.</div></div></div></div></div>
+<div class="mt-3"><button class="btn btn-primary">Save account</button> <a class="btn btn-light" href="{% if staff %}{% url 'accounts:staff_detail' staff.pk %}{% else %}{% url 'accounts:staff_list' %}{% endif %}">Cancel</a></div></form>
+{% endblock %}

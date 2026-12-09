@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Facility{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'facilities:list' %}">Facilities</a> / {% if obj %}{{ obj.name }}{% else %}New{% endif %}</div><h1>{% if obj %}Edit {{ obj.name }}{% else %}Add Facility{% endif %}</h1></div></div>
+<div class="card" style="max-width:1080px"><div class="card-body">{% include "partials/form_errors.html" %}
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+<div class="form-section-title">General</div><div class="row">{% include "partials/field.html" with field=form.name %}{% include "partials/field.html" with field=form.facility_type col="col-md-3" %}{% include "partials/field.html" with field=form.status col="col-md-3" %}
+{% include "partials/field.html" with field=form.location %}{% include "partials/field.html" with field=form.capacity col="col-md-3" %}{% include "partials/field.html" with field=form.image col="col-md-3" %}{% include "partials/field.html" with field=form.description col="col-12" %}</div>
+<div class="form-section-title">Charges</div><div class="row">{% include "partials/field.html" with field=form.charge_amount col="col-md-4" %}{% include "partials/field.html" with field=form.charge_unit col="col-md-4" %}{% include "partials/field.html" with field=form.advance_percent col="col-md-4" %}</div>
+<div class="form-section-title">Availability &amp; booking rules</div><div class="row">{% include "partials/field.html" with field=form.opening_time col="col-md-3" %}{% include "partials/field.html" with field=form.closing_time col="col-md-3" %}
+{% include "partials/field.html" with field=form.setup_buffer_minutes col="col-md-3" %}{% include "partials/field.html" with field=form.cleanup_buffer_minutes col="col-md-3" %}
+{% include "partials/field.html" with field=form.min_duration_minutes col="col-md-3" %}{% include "partials/field.html" with field=form.max_duration_hours col="col-md-3" %}{% include "partials/field.html" with field=form.min_advance_hours col="col-md-3" %}{% include "partials/field.html" with field=form.max_advance_days col="col-md-3" %}
+{% include "partials/field.html" with field=form.requires_approval col="col-md-3" %}{% include "partials/field.html" with field=form.members_only col="col-md-3" %}
+{% include "partials/field.html" with field=form.booking_rules %}{% include "partials/field.html" with field=form.maintenance_info %}</div>
+<button class="btn btn-primary">Save facility</button> <a class="btn btn-light" href="{% if obj %}{% url 'facilities:detail' obj.pk %}{% else %}{% url 'facilities:list' %}{% endif %}">Cancel</a></form></div></div>
+{% endblock %}

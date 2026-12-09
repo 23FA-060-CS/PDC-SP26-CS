@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Column Mapping{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'imports:list' %}">Import</a> / #{{ batch.pk }}</div><h1>Map Columns · {{ batch.original_name }}</h1><div class="small text-muted">{{ batch.total_rows }} data rows · {{ batch.headers|length }} columns detected. Columns were matched automatically where possible.</div></div></div>
+<form method="post">{% csrf_token %}<div class="card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>System field</th><th>Column in your file</th></tr></thead><tbody>
+{% for key, label, required, current in fields %}<tr><td class="fw-semibold">{{ label }}{% if required %} <span class="required-mark">*</span>{% endif %}</td><td><select name="map_{{ key }}" class="form-select form-select-sm" style="max-width:360px"><option value="">— Not in file —</option>{% for h in batch.headers %}<option value="{{ h }}" {% if h == current %}selected{% endif %}>{{ h }}</option>{% endfor %}</select></td></tr>{% endfor %}
+</tbody></table></div></div><div class="mt-3 d-flex gap-2"><button class="btn btn-primary"><i class="fa-solid fa-list-check me-1"></i>Validate &amp; preview</button>
+</form><form method="post" action="{% url 'imports:cancel' batch.pk %}">{% csrf_token %}<button class="btn btn-light">Cancel import</button></form></div>
+{% endblock %}

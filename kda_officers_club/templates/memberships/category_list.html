@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Membership Categories{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'memberships:overview' %}">Memberships</a> / Categories</div><h1>Membership Categories</h1></div>
+  {% if caps|has_cap:"manage_membership_config" %}<a class="btn btn-primary" href="{% url 'memberships:category_create' %}"><i class="fa-solid fa-plus me-1"></i>Add category</a>{% endif %}</div>
+{% include "memberships/_tabs.html" with active="categories" %}
+<div class="alert alert-warning small"><i class="fa-solid fa-triangle-exclamation me-1"></i>Default categories are <strong>suggestions</strong>. Administrators must confirm them against the official KDA Officers Club membership policy.</div>
+<div class="card table-card"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Name</th><th>Code</th><th>Description</th><th class="text-end">Plans</th><th class="text-end">Members</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for c in categories %}<tr><td class="fw-semibold">{{ c.name }}</td><td class="mono">{{ c.code }}</td><td class="small text-muted">{{ c.description|truncatechars:80 }}</td><td class="text-end">{{ c.plan_count }}</td><td class="text-end">{{ c.n }}</td>
+<td>{% if c.is_active %}{{ "ACTIVE"|badge }}{% else %}{{ "INACTIVE"|badge }}{% endif %}</td><td class="text-end">{% if caps|has_cap:"manage_membership_config" %}<a class="btn btn-sm btn-light" href="{% url 'memberships:category_edit' c.pk %}">Edit</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

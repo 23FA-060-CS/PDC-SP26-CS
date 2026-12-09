@@ -1,0 +1,22 @@
+{% load static kda %}<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Membership Verification · {{ club.club_name }}</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}"><link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}"><link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<body class="d-flex align-items-center justify-content-center p-3" style="min-height:100vh;background:linear-gradient(140deg,var(--navy-950),var(--navy-800))">
+<div class="card" style="max-width:420px;width:100%;border-radius:20px"><div class="card-body p-4 text-center">
+  <div class="brand-mark mx-auto mb-2">{% if club.logo %}<img src="{{ club.logo.url }}" alt="">{% else %}KDA{% endif %}</div>
+  <div class="small-caps">{{ club.club_name }}</div><h4 class="mb-4">Membership Verification</h4>
+  {% if not card %}
+    <div class="display-6 text-danger mb-2"><i class="fa-solid fa-circle-xmark"></i></div><h5 class="text-danger">Card not recognised</h5><p class="text-muted small">This QR code does not match any card issued by the club.</p>
+  {% elif valid %}
+    <div class="display-5 text-success mb-2"><i class="fa-solid fa-circle-check"></i></div><h5 class="text-success">VALID MEMBERSHIP</h5>
+  {% else %}
+    <div class="display-5 text-danger mb-2"><i class="fa-solid fa-circle-exclamation"></i></div><h5 class="text-danger">NOT VALID</h5><p class="small text-muted">{{ reason }}</p>
+  {% endif %}
+  {% if card %}<table class="table table-sm text-start mt-3 mb-0"><tbody>
+    <tr><th class="text-muted fw-normal">Name</th><td class="fw-semibold">{{ member.full_name }}</td></tr>
+    <tr><th class="text-muted fw-normal">Member ID</th><td class="mono">{{ member.member_id }}</td></tr>
+    <tr><th class="text-muted fw-normal">Category</th><td>{{ member.category.name }}</td></tr>
+    <tr><th class="text-muted fw-normal">Valid until</th><td class="nowrap">{{ member.membership_expiry|date:"d M Y"|default:"Lifetime" }}</td></tr>
+    <tr><th class="text-muted fw-normal">Card</th><td class="mono small">{{ card.card_number }}</td></tr></tbody></table>{% endif %}
+  <div class="small text-muted mt-3">Checked {% now "d M Y H:i" %}</div>
+</div></div></body></html>

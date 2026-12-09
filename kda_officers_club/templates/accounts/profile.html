@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>My Profile</h1><div class="small text-muted">{{ user.username }} · {{ user_role }}</div></div><a class="btn btn-light" href="{% url 'accounts:password_change' %}"><i class="fa-solid fa-key me-1"></i>Change password</a></div>
+<div class="row g-3"><div class="col-lg-7"><div class="card"><div class="card-body">{% include "partials/form_errors.html" %}<form method="post" novalidate>{% csrf_token %}{% include "partials/form_fields.html" %}<button class="btn btn-primary">Save</button></form></div></div></div>
+<div class="col-lg-5"><div class="card"><div class="card-header"><h2>My recent sign-ins</h2></div><table class="table table-sm mb-0"><tbody>{% for h in history %}<tr><td class="nowrap">{{ h.timestamp|date:"d M Y H:i" }}</td><td>{{ h.event|title }}</td><td class="mono small">{{ h.ip_address }}</td><td>{% if h.success %}<i class="fa-solid fa-check text-success"></i>{% else %}<i class="fa-solid fa-xmark text-danger"></i>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div></div>
+{% endblock %}

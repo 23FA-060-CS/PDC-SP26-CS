@@ -1,0 +1,6 @@
+<ul class="nav nav-tabs-clean mb-3">
+  <li class="nav-item"><a class="nav-link {% if active == 'payments' %}active{% endif %}" href="{% url 'finance:payment_list' %}">Transactions</a></li>
+  <li class="nav-item"><a class="nav-link {% if active == 'dues' %}active{% endif %}" href="{% url 'finance:due_list' %}">Outstanding Dues</a></li>
+  <li class="nav-item"><a class="nav-link {% if active == 'adjustments' %}active{% endif %}" href="{% url 'finance:adjustment_list' %}">Refunds &amp; Adjustments</a></li>
+  <li class="nav-item"><a class="nav-link {% if active == 'config' %}active{% endif %}" href="{% url 'finance:config' %}">Payment Types &amp; Methods</a></li>
+</ul>

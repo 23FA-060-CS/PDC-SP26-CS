@@ -1,0 +1,22 @@
+{% extends "print_base.html" %}{% load kda %}
+{% block title %}{{ member.member_id }}{% endblock %}{% block doctitle %}MEMBER PROFILE{% endblock %}
+{% block body %}
+<div class="d-flex gap-3 mb-3"><div class="avatar avatar-lg">{% if member.photo %}<img src="{% url 'members:photo' member.pk %}" alt="">{% else %}{{ member.initials }}{% endif %}</div>
+<div><h3 class="mb-1">{{ member.full_name }}</h3><div class="mono">{{ member.member_id }}</div><div>{{ member.category.name }}{% if member.plan %} · {{ member.plan.name }}{% endif %}</div><div class="mt-1">{{ member.effective_status|badge:member.effective_status_label }}</div></div></div>
+<table class="table table-sm table-bordered"><tbody>
+<tr><th>Father name</th><td>{{ member.father_name }}</td><th>CNIC</th><td>{{ member.cnic|cnic:user }}</td></tr>
+<tr><th>Mobile</th><td>{{ member.mobile }}</td><th>Email</th><td>{{ member.email }}</td></tr>
+<tr><th>Designation</th><td>{{ member.designation }}</td><th>Organization</th><td>{{ member.organization }}</td></tr>
+<tr><th>Department</th><td>{{ member.department }}</td><th>Rank / Grade</th><td>{{ member.rank_grade }}</td></tr>
+<tr><th>Registered</th><td class="nowrap">{{ member.registration_date|date:"d M Y" }}</td><th>Membership</th><td class="nowrap">{{ member.membership_start|date:"d M Y" }} → {{ member.membership_expiry|date:"d M Y"|default:"Lifetime" }}</td></tr>
+<tr><th>Address</th><td colspan="3">{{ member.address }}</td></tr>
+<tr><th>Emergency contact</th><td colspan="3">{{ member.emergency_contact_name }} {{ member.emergency_contact_phone }} {{ member.emergency_contact_relation }}</td></tr>
+</tbody></table>
+<h5>Dependents</h5><table class="table table-sm table-bordered"><thead><tr><th>Name</th><th>Relationship</th><th>DOB</th><th>Phone</th></tr></thead><tbody>
+{% for d in dependents %}<tr><td>{{ d.full_name }}</td><td>{{ d.relationship }}</td><td class="nowrap">{{ d.date_of_birth|date:"d M Y" }}</td><td>{{ d.phone }}</td></tr>{% empty %}<tr><td colspan="4">None</td></tr>{% endfor %}</tbody></table>
+<h5>Membership history</h5><table class="table table-sm table-bordered"><thead><tr><th>Date</th><th>Action</th><th>Plan</th><th>Period</th><th>Reason</th></tr></thead><tbody>
+{% for r in records %}<tr><td class="nowrap">{{ r.created_at|date:"d M Y" }}</td><td>{{ r.get_action_display }}</td><td>{{ r.plan_name }}</td><td class="nowrap">{{ r.start_date|date:"d M Y" }} {% if r.start_date %}→ {{ r.end_date|date:"d M Y"|default:"Lifetime" }}{% endif %}</td><td>{{ r.reason }}</td></tr>{% endfor %}</tbody></table>
+{% if payments is not None %}<h5>Payments (latest 30) — Outstanding: {{ club.currency }} {{ outstanding|money }}</h5><table class="table table-sm table-bordered"><thead><tr><th>Date</th><th>Receipt</th><th>Category</th><th class="text-end">Amount</th><th>Status</th></tr></thead><tbody>
+{% for p in payments %}<tr><td class="nowrap">{{ p.payment_date|date:"d M Y" }}</td><td>{{ p.receipt_number|default:p.transaction_id }}</td><td>{{ p.category.name }}</td><td class="text-end">{{ p.amount|money }}</td><td>{{ p.get_status_display }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+<p class="text-muted small mt-4">Confidential — for official club use only.</p>
+{% endblock %}

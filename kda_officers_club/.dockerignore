@@ -1,0 +1,8 @@
+.env
+media
+backups
+staticfiles
+**/__pycache__
+*.kdabak
+.git
+deploy/certs

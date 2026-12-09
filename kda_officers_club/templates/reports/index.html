@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'core:dashboard' %}">Dashboard</a> / Reports</div><h1>Reports &amp; Analytics</h1></div></div>
+<div class="row g-3">{% for section, reps in sections.items %}
+<div class="col-lg-6 col-xxl-3"><div class="card h-100"><div class="card-header"><h2><i class="fa-solid {% if section == 'Membership' %}fa-id-card{% elif section == 'Financial' %}fa-coins{% elif section == 'Bookings' %}fa-calendar-check{% else %}fa-person-walking{% endif %} text-gold me-2"></i>{{ section }} reports</h2></div>
+<div class="list-compact">{% for r in reps %}<a class="item" href="{% url 'reports:run' r.slug %}"><span class="grow"><span class="t1 d-block">{{ r.title }}</span>{% if r.description %}<span class="t2">{{ r.description }}</span>{% endif %}</span><i class="fa-solid fa-chevron-right text-muted small"></i></a>{% endfor %}</div></div></div>
+{% endfor %}</div>
+<p class="small text-muted mt-3"><i class="fa-solid fa-circle-info me-1"></i>All reports are generated live from the database and support date ranges, search, sorting, CSV / Excel / PDF export and printing.</p>
+{% endblock %}

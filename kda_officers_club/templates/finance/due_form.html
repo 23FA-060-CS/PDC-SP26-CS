@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Add Due{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'finance:due_list' %}">Dues</a> / New</div><h1>Add Due / Charge</h1></div></div>
+<div class="card" style="max-width:820px"><div class="card-body">{% include "partials/form_errors.html" %}
+<form method="post" novalidate>{% csrf_token %}{% include "partials/form_fields.html" %}
+<button class="btn btn-primary">Create due</button> <a href="{% url 'finance:due_list' %}" class="btn btn-light">Cancel</a></form></div></div>
+{% endblock %}

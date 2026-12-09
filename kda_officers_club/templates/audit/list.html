@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'core:dashboard' %}">Dashboard</a> / Audit</div><h1>Audit Logs</h1><div class="small text-muted"><i class="fa-solid fa-lock me-1"></i>Append-only: entries cannot be modified or deleted (enforced in the database).</div></div>{% include "partials/export_buttons.html" %}</div>
+<form class="filter-bar row g-2 align-items-end mx-0" method="get"><div class="col-md-3"><label class="form-label">Search</label><input class="form-control" name="q" value="{{ q }}" placeholder="User, record, message, object ID"></div>
+<div class="col-md-3"><label class="form-label">Action</label><select name="action" class="form-select"><option value="">All</option>{% for a in actions %}<option {% if request.GET.action == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+<div class="col-md-2"><label class="form-label">Record type</label><select name="model" class="form-select"><option value="">All</option>{% for m in models %}<option {% if request.GET.model == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+<div class="col-md-1"><label class="form-label">From</label><input type="date" class="form-control" name="from" value="{{ request.GET.from }}"></div><div class="col-md-1"><label class="form-label">To</label><input type="date" class="form-control" name="to" value="{{ request.GET.to }}"></div>
+<div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div></form>
+<div class="card table-card"><div class="table-responsive"><table class="table table-hover table-sm align-middle"><thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Record</th><th>Details</th><th>IP address</th></tr></thead>
+<tbody>{% for a in page %}<tr data-href="{% url 'audit:detail' a.pk %}" class="row-link"><td class="text-nowrap">{{ a.timestamp|date:"d M Y H:i:s" }}</td><td>{{ a.username|default:"—" }}</td>
+<td><span class="badge {% if 'FAIL' in a.action or 'REVERS' in a.action or 'BLOCK' in a.action %}text-bg-danger{% elif 'DELETE' in a.action or 'CANCEL' in a.action or 'ARCHIV' in a.action %}text-bg-warning{% else %}text-bg-light border{% endif %}">{{ a.action }}</span></td>
+<td class="small">{{ a.model_label }}{% if a.object_id %} #{{ a.object_id }}{% endif %}<span class="sub">{{ a.object_repr|truncatechars:50 }}</span></td><td class="small">{{ a.message|truncatechars:70 }}{% if a.changes %}<span class="sub">{{ a.changes|length }} field change{{ a.changes|length|pluralize }}</span>{% endif %}</td><td class="mono small">{{ a.ip_address|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="6"><div class="empty-state">No entries.</div></td></tr>{% endfor %}</tbody></table></div>{% include "partials/pagination.html" %}</div>
+{% endblock %}

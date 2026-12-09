@@ -1,0 +1,26 @@
+# /etc/systemd/system/kda-cmis.service
+[Unit]
+Description=KDA Officers Club CMIS (Gunicorn)
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=notify
+User=kda
+Group=kda
+WorkingDirectory=/opt/kda-cmis/app
+EnvironmentFile=/opt/kda-cmis/app/.env
+ExecStart=/opt/kda-cmis/venv/bin/gunicorn config.wsgi:application \
+    --bind 127.0.0.1:8000 --workers 3 --timeout 120 \
+    --access-logfile /var/log/kda-cmis/access.log --error-logfile /var/log/kda-cmis/error.log
+Restart=always
+RestartSec=5
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/srv/kda-cmis /var/log/kda-cmis /mnt/kda-backup-mirror
+
+[Install]
+WantedBy=multi-user.target

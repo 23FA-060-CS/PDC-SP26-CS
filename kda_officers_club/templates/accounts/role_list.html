@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Roles{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'accounts:staff_list' %}">Staff</a> / Roles</div><h1>Roles &amp; Permissions</h1></div><a class="btn btn-primary" href="{% url 'accounts:role_create' %}">New role</a></div>
+{% include "accounts/_tabs.html" with active="roles" %}
+<div class="row g-3">{% for r in roles %}<div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2>{{ r.name }}</h2><a class="btn btn-sm btn-light" href="{% url 'accounts:role_edit' r.pk %}">Edit permissions</a></div><div class="card-body">
+<div class="small text-muted mb-2">{{ r.user_set.count }} staff member{{ r.user_set.count|pluralize }} · {{ r.permissions.count }} permissions</div>{% for p in r.permissions.all %}<span class="badge text-bg-light border me-1 mb-1 fw-normal">{{ p.name }}</span>{% endfor %}</div></div></div>{% endfor %}
+<div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2>Super Administrator</h2></div><div class="card-body small text-muted">Has every permission. Assigned per user from the staff account form by an existing Super Administrator.</div></div></div></div>
+{% endblock %}

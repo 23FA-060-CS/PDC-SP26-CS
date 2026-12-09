@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Applications{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'memberships:overview' %}">Memberships</a> / Applications</div><h1>Pending Membership Applications</h1></div>
+  {% if caps|has_cap:"manage_members" %}<a class="btn btn-primary" href="{% url 'members:create' %}"><i class="fa-solid fa-plus me-1"></i>New application</a>{% endif %}</div>
+{% include "memberships/_tabs.html" with active="applications" %}
+<div class="card table-card"><div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>Applicant</th><th>Category / Plan</th><th>Applied</th><th>Contact</th><th>Sponsor</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>{% for m in applications %}<tr>
+    <td><a class="fw-semibold" href="{% url 'members:detail' m.pk %}">{{ m.full_name }}</a><span class="sub mono">{{ m.member_id }}</span></td>
+    <td>{{ m.category.name }}<span class="sub">{{ m.plan.name|default:"⚠ No plan assigned" }}</span></td><td class="nowrap">{{ m.registration_date|date:"d M Y" }}</td><td>{{ m.mobile }}</td><td>{{ m.sponsoring_officer|default:"—" }}</td>
+    <td class="text-end">{% if caps|has_cap:"approve_applications" %}
+      <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#approve{{ m.pk }}" {% if not m.plan %}disabled title="Assign a plan first (Edit member)"{% endif %}><i class="fa-solid fa-check me-1"></i>Approve</button>
+      <button class="btn btn-sm btn-light text-danger" data-bs-toggle="modal" data-bs-target="#reject{{ m.pk }}">Reject</button>
+      <div class="modal fade text-start" id="approve{{ m.pk }}" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post" action="{% url 'memberships:approve' m.pk %}">{% csrf_token %}
+        <div class="modal-header"><h5 class="modal-title">Approve {{ m.full_name }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body"><p class="small text-muted">Plan: <strong>{{ m.plan }}</strong> · Registration fee {{ m.plan.registration_fee|money }} · Membership fee {{ m.plan.membership_fee|money }}</p><div class="row">{% for field in approve_form %}{% include "partials/field.html" with col="col-12" %}{% endfor %}</div></div>
+        <div class="modal-footer"><button class="btn btn-primary">Approve &amp; activate</button></div></form></div></div></div>
+      {% url 'memberships:reject' m.pk as rej %}{% with m.pk|stringformat:"s" as pks %}{% with "reject"|add:pks as rid %}{% include "partials/reason_modal.html" with id=rid title="Reject application" action=rej button="Reject" btn_class="btn-danger" required=1 %}{% endwith %}{% endwith %}
+    {% else %}<span class="small text-muted">Awaiting approval</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6"><div class="empty-state"><i class="fa-regular fa-folder-open"></i>No pending applications.</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

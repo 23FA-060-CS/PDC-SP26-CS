@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}{% if creating %}Register Member{% else %}Edit {{ member.full_name }}{% endif %}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="crumbs"><a href="{% url 'members:list' %}">Members</a> / {% if creating %}New{% else %}<a href="{% url 'members:detail' member.pk %}">{{ member.member_id }}</a> / Edit{% endif %}</div>
+    <h1>{% if creating %}Register New Member{% else %}Edit Member · {{ member.full_name }}{% endif %}</h1></div>
+</div>
+{% include "partials/form_errors.html" %}
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+<div class="row g-3">
+  <div class="col-xl-9">
+    <div class="card mb-3"><div class="card-body">
+      <div class="form-section-title"><i class="fa-regular fa-user"></i>Personal information</div>
+      <div class="row">
+        {% include "partials/field.html" with field=form.full_name col="col-md-6" %}{% include "partials/field.html" with field=form.father_name col="col-md-6" %}
+        {% include "partials/field.html" with field=form.cnic col="col-md-4" %}{% include "partials/field.html" with field=form.date_of_birth col="col-md-4" %}{% include "partials/field.html" with field=form.gender col="col-md-4" %}
+        {% include "partials/field.html" with field=form.mobile col="col-md-4" %}{% include "partials/field.html" with field=form.alt_mobile col="col-md-4" %}{% include "partials/field.html" with field=form.email col="col-md-4" %}
+        {% include "partials/field.html" with field=form.address col="col-12" %}
+      </div>
+      <div class="form-section-title mt-2"><i class="fa-solid fa-briefcase"></i>Official information <span class="text-muted fw-normal text-lowercase" style="letter-spacing:0">(if applicable)</span></div>
+      <div class="row">
+        {% include "partials/field.html" with field=form.designation col="col-md-4" %}{% include "partials/field.html" with field=form.department col="col-md-4" %}{% include "partials/field.html" with field=form.organization col="col-md-4" %}
+        {% include "partials/field.html" with field=form.service_number col="col-md-3" %}{% include "partials/field.html" with field=form.rank_grade col="col-md-3" %}{% include "partials/field.html" with field=form.retirement_status col="col-md-3" %}{% include "partials/field.html" with field=form.sponsoring_officer col="col-md-3" %}
+      </div>
+      <div class="form-section-title mt-2"><i class="fa-solid fa-id-card"></i>Membership</div>
+      <div class="row">
+        {% include "partials/field.html" with field=form.category col="col-md-4" %}{% include "partials/field.html" with field=form.plan col="col-md-5" %}{% include "partials/field.html" with field=form.registration_date col="col-md-3" %}
+        {% if not creating %}<div class="col-12 small text-muted mb-3"><i class="fa-solid fa-circle-info me-1"></i>Category and plan changes are made through <strong>Renew / change plan</strong> on the member profile so that history is preserved.</div>{% endif %}
+        {% if form.custom_member_id %}{% include "partials/field.html" with field=form.custom_member_id col="col-md-4" %}{% endif %}
+        {% if form.charge_fees %}{% include "partials/field.html" with field=form.charge_fees col="col-md-4" %}{% endif %}
+        {% if form.activate_now %}{% include "partials/field.html" with field=form.activate_now col="col-md-4" %}{% include "partials/field.html" with field=form.start_date col="col-md-4" %}{% endif %}
+      </div>
+      <div class="form-section-title mt-2"><i class="fa-solid fa-people-roof"></i>Emergency contact &amp; family</div>
+      <div class="row">
+        {% include "partials/field.html" with field=form.emergency_contact_name col="col-md-4" %}{% include "partials/field.html" with field=form.emergency_contact_phone col="col-md-4" %}{% include "partials/field.html" with field=form.emergency_contact_relation col="col-md-4" %}
+        {% include "partials/field.html" with field=form.family_information col="col-md-6" %}{% include "partials/field.html" with field=form.notes col="col-md-6" %}
+      </div>
+      <p class="small text-muted mb-0">Dependents and supporting documents can be added from the member profile after saving.</p>
+    </div></div>
+  </div>
+  <div class="col-xl-3">
+    <div class="card mb-3"><div class="card-body text-center">
+      <div class="small-caps mb-3">Profile photograph</div>
+      <div class="avatar avatar-lg mx-auto mb-3" id="photo-preview">{% if member.photo %}<img src="{% url 'members:photo' member.pk %}" alt="">{% else %}<i class="fa-regular fa-user"></i>{% endif %}</div>
+      {{ form.photo }}<div class="form-text">JPG/PNG/WEBP, max 5 MB. Passport style preferred.</div>
+      {% for e in form.photo.errors %}<div class="errorlist">{{ e }}</div>{% endfor %}
+    </div></div>
+    <div class="card"><div class="card-body d-grid gap-2">
+      <button class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-2"></i>{% if creating %}Register member{% else %}Save changes{% endif %}</button>
+      <a class="btn btn-light" href="{% if creating %}{% url 'members:list' %}{% else %}{% url 'members:detail' member.pk %}{% endif %}">Cancel</a>
+      {% if creating %}<div class="small text-muted mt-2">A unique Member ID is generated automatically. Without immediate activation the record is saved as a <strong>pending application</strong>.</div>{% endif %}
+    </div></div>
+  </div>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+(function(){
+  const inp = document.querySelector("input[type=file][name=photo]"), box = document.getElementById("photo-preview");
+  if (inp) inp.addEventListener("change", () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = e => { box.innerHTML = '<img alt="">'; box.firstChild.src = e.target.result; }; r.readAsDataURL(f); });
+  // filter plans by category
+  const cat = document.getElementById("id_category"), plan = document.getElementById("id_plan");
+  if (cat && plan && !cat.disabled) {
+    const all = Array.from(plan.options).map(o => ({v: o.value, t: o.text}));
+    const sync = () => { const name = cat.options[cat.selectedIndex] ? cat.options[cat.selectedIndex].text : ""; const cur = plan.value;
+      plan.innerHTML = ""; all.forEach(o => { if (!o.v || !name || o.t.endsWith("(" + name + ")")) { const op = new Option(o.t, o.v); plan.add(op); } }); plan.value = cur; };
+    cat.addEventListener("change", sync); sync();
+  }
+})();
+</script>{% endblock %}

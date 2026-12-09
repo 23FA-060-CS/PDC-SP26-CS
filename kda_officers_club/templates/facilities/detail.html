@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}{{ f.name }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'facilities:list' %}">Facilities</a> / {{ f.name }}</div><h1>{{ f.name }}</h1></div>
+<div class="d-flex gap-2 flex-wrap">{% if caps|has_cap:"manage_facilities" %}
+  <form method="post" action="{% url 'facilities:status' f.pk %}" class="d-flex gap-1">{% csrf_token %}<select name="status" class="form-select form-select-sm" style="width:auto">{% for k, l in f.STATUS_CHOICES %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select><button class="btn btn-sm btn-light">Set status</button></form>
+  <a class="btn btn-light" href="{% url 'facilities:maintenance_create' f.pk %}"><i class="fa-solid fa-screwdriver-wrench me-1"></i>Schedule maintenance</a>
+  <a class="btn btn-light" href="{% url 'facilities:edit' f.pk %}"><i class="fa-solid fa-pen me-1"></i>Edit</a>{% endif %}
+  {% if caps|has_cap:"manage_bookings" and f.is_bookable %}<a class="btn btn-primary" href="{% url 'bookings:create' %}?facility={{ f.pk }}"><i class="fa-solid fa-calendar-plus me-1"></i>Book</a>{% endif %}</div></div>
+<div class="row g-3"><div class="col-lg-5"><div class="card mb-3"><div class="card-header"><h2>Facility information</h2>{{ f.status|badge:f.get_status_display }}</div><div class="card-body">
+  {% if f.image %}<img src="{{ f.image.url }}" class="img-fluid rounded-3 mb-3" alt="">{% endif %}
+  <dl class="dl-grid"><div><dt>Type</dt><dd>{{ f.facility_type.name }}</dd></div><div><dt>Location</dt><dd>{{ f.location|default:"—" }}</dd></div><div><dt>Capacity</dt><dd>{{ f.capacity|default:"—" }}</dd></div>
+  <div><dt>Charges</dt><dd>{{ club.currency }} {{ f.charge_amount|money }} {{ f.get_charge_unit_display|lower }}</dd></div><div><dt>Suggested advance</dt><dd>{{ f.advance_percent }}%</dd></div>
+  <div><dt>Operating hours</dt><dd>{% if f.opening_time %}{{ f.opening_time|time:"H:i" }}–{{ f.closing_time|time:"H:i" }}{% else %}24 hours{% endif %}</dd></div>
+  <div><dt>Setup / cleanup buffer</dt><dd>{{ f.setup_buffer_minutes }} / {{ f.cleanup_buffer_minutes }} min</dd></div><div><dt>Duration</dt><dd>min {{ f.min_duration_minutes }} min{% if f.max_duration_hours %}, max {{ f.max_duration_hours }} h{% endif %}</dd></div>
+  <div><dt>Notice</dt><dd>{{ f.min_advance_hours }} h min · {{ f.max_advance_days|default:"∞" }} days max</dd></div><div><dt>Approval</dt><dd>{% if f.requires_approval %}Required{% else %}Auto-confirm{% endif %}</dd></div>
+  <div style="grid-column:1/-1"><dt>Description</dt><dd>{{ f.description|default:"—"|linebreaksbr }}</dd></div><div style="grid-column:1/-1"><dt>Booking rules</dt><dd>{{ f.booking_rules|default:"—"|linebreaksbr }}</dd></div>
+  <div style="grid-column:1/-1"><dt>Maintenance information</dt><dd>{{ f.maintenance_info|default:"—"|linebreaksbr }}</dd></div></dl></div></div></div>
+<div class="col-lg-7"><div class="card mb-3"><div class="card-header"><h2>Maintenance schedule</h2></div><div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Title</th><th>Period</th><th>Status</th><th>Blocks bookings</th><th></th></tr></thead>
+  <tbody>{% for m in maintenance %}<tr><td class="fw-semibold">{{ m.title }}<span class="sub">{{ m.description|truncatechars:60 }}</span></td><td class="small">{{ m.start_at|date:"d M H:i" }} – {{ m.end_at|date:"d M H:i" }}</td><td>{{ m.get_status_display }}</td><td>{% if m.blocks_bookings %}Yes{% else %}No{% endif %}</td>
+  <td class="text-end">{% if caps|has_cap:"manage_facilities" %}<a class="btn btn-sm btn-light" href="{% url 'facilities:maintenance_edit' f.pk m.pk %}">Edit</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No maintenance scheduled.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><div class="card-header"><h2>Booking history</h2><a class="small" href="{% url 'bookings:list' %}?facility={{ f.pk }}">All</a></div><div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead><tr><th>Reference</th><th>Date</th><th>Member</th><th>Status</th></tr></thead>
+  <tbody>{% for b in bookings %}<tr data-href="{% url 'bookings:detail' b.pk %}" class="row-link"><td class="mono">{{ b.reference }}</td><td class="nowrap">{{ b.start|date:"d M Y H:i" }}</td><td>{{ b.member.full_name }}</td><td>{{ b.status|badge }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No bookings.</td></tr>{% endfor %}</tbody></table></div></div></div></div>
+{% endblock %}

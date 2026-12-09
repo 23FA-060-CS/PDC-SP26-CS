@@ -1,0 +1,6 @@
+<ul class="nav nav-tabs-clean mb-3">
+  <li class="nav-item"><a class="nav-link {% if active == 'list' %}active{% endif %}" href="{% url 'bookings:list' %}">All Bookings</a></li>
+  <li class="nav-item"><a class="nav-link {% if active == 'calendar' %}active{% endif %}" href="{% url 'bookings:calendar' %}">Calendar</a></li>
+  <li class="nav-item"><a class="nav-link" href="{% url 'bookings:list' %}?status=PENDING">Pending Approval</a></li>
+  <li class="nav-item"><a class="nav-link" href="{% url 'facilities:list' %}">Facilities</a></li>
+</ul>

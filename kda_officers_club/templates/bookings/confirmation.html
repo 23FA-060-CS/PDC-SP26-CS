@@ -1,0 +1,17 @@
+{% extends "print_base.html" %}{% load kda %}
+{% block title %}{{ b.reference }}{% endblock %}{% block doctitle %}{% if b.status == "CONFIRMED" or b.status == "COMPLETED" %}BOOKING CONFIRMATION{% else %}BOOKING REQUEST — {{ b.get_status_display|upper }}{% endif %}{% endblock %}
+{% block body %}
+<div class="d-flex justify-content-between mb-3"><div><div class="small-caps">Booking reference</div><div class="fs-4 fw-bold mono">{{ b.reference }}</div></div><div class="text-end">{{ b.status|badge:b.get_status_display }}</div></div>
+<table class="table table-bordered"><tbody>
+<tr><th style="width:30%">Member</th><td>{{ b.member.full_name }} ({{ b.member.member_id }})</td></tr><tr><th>Contact</th><td>{{ b.contact_number }}</td></tr>
+<tr><th>Facility</th><td>{{ b.facility.name }}{% if b.facility.location %}, {{ b.facility.location }}{% endif %}</td></tr>
+<tr><th>Date &amp; time</th><td class="nowrap">{{ b.start|date:"l, d F Y H:i" }} to {{ b.end|date:"l, d F Y H:i" }}</td></tr>
+<tr><th>Event</th><td>{{ b.event_type|default:"—" }} · {{ b.guests }} guests</td></tr>
+<tr><th>Requirements</th><td>{{ b.additional_requirements|default:"—"|linebreaksbr }}</td></tr>
+<tr><th>Charges</th><td>{{ club.currency }} {{ b.charges|money }}</td></tr><tr><th>Paid</th><td>{{ club.currency }} {{ b.paid_amount|money }}</td></tr>
+<tr style="background:var(--gold-100)"><th>Balance due</th><td class="fw-bold">{{ club.currency }} {{ b.balance|money }}</td></tr></tbody></table>
+{% if payments %}<h5>Payments received</h5><table class="table table-sm table-bordered"><thead><tr><th>Date</th><th>Receipt</th><th>Method</th><th class="text-end">Amount</th></tr></thead><tbody>
+{% for p in payments %}<tr><td class="nowrap">{{ p.payment_date|date:"d M Y" }}</td><td>{{ p.receipt_number }}</td><td>{{ p.method.name }}</td><td class="text-end">{{ p.amount|money }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% if b.facility.booking_rules %}<h5>Booking terms</h5><p class="small">{{ b.facility.booking_rules|linebreaksbr }}</p>{% endif %}
+<div class="d-flex justify-content-between mt-5"><div class="small">Handled by: {{ b.handled_by }}</div><div class="text-center" style="width:220px"><div style="border-top:1px solid #333" class="pt-1 small">Authorised signature</div></div></div>
+{% endblock %}

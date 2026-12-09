@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Visitors{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'core:dashboard' %}">Dashboard</a> / Visitors</div><h1>Visitor Management</h1></div>
+{% if caps|has_cap:"manage_visitors" %}<a class="btn btn-primary" href="{% url 'visitors:create' %}"><i class="fa-solid fa-id-badge me-1"></i>Register visitor</a>{% endif %}</div>
+{% include "visitors/_tabs.html" with active="list" %}
+<div class="row g-3 mb-3"><div class="col-md-4"><div class="stat-card tone-navy"><div class="icon"><i class="fa-solid fa-person-walking-arrow-right"></i></div><div class="label">Visitors today</div><div class="value">{{ stats.today }}</div></div></div>
+<div class="col-md-4"><a class="stat-card tone-green" href="?state=inside"><div class="icon"><i class="fa-solid fa-door-open"></i></div><div class="label">Currently inside</div><div class="value">{{ stats.inside }}</div></a></div>
+<div class="col-md-4"><a class="stat-card tone-gold" href="{% url 'visitors:checkin' %}"><div class="icon"><i class="fa-solid fa-user-check"></i></div><div class="label">Members checked in today</div><div class="value">{{ stats.members_in }}</div></a></div></div>
+<form class="filter-bar row g-2 align-items-end mx-0" method="get"><div class="col-md-4"><label class="form-label">Search</label><input class="form-control" name="q" value="{{ q }}" placeholder="Name, phone, CNIC, pass no., member"></div>
+<div class="col-md-2"><label class="form-label">From</label><input type="date" class="form-control" name="from" value="{{ request.GET.from }}"></div><div class="col-md-2"><label class="form-label">To</label><input type="date" class="form-control" name="to" value="{{ request.GET.to }}"></div>
+<div class="col-md-2"><label class="form-label">State</label><select name="state" class="form-select"><option value="">All</option><option value="inside" {% if request.GET.state == 'inside' %}selected{% endif %}>Inside</option></select></div><div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div></form>
+<div class="card table-card"><div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Pass</th><th>Visitor</th><th>Visiting</th><th>Purpose</th><th>Entry</th><th>Exit</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for v in page %}<tr data-href="{% url 'visitors:detail' v.pk %}" class="row-link"><td class="mono">{{ v.pass_number }}</td><td><span class="fw-semibold">{{ v.visitor.full_name }}</span><span class="sub">{{ v.visitor.phone }}</span></td>
+<td>{% if v.visiting_member %}{{ v.visiting_member.full_name }}<span class="sub mono">{{ v.visiting_member.member_id }}</span>{% else %}—{% endif %}</td><td>{{ v.purpose }}</td><td class="nowrap">{{ v.entry_at|date:"d M H:i" }}</td><td class="nowrap">{{ v.exit_at|date:"H:i"|default:"—" }}</td><td>{{ v.status|badge }}</td>
+<td class="text-end">{% if not v.exit_at and caps|has_cap:"manage_visitors" %}<form method="post" action="{% url 'visitors:exit' v.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-light"><i class="fa-solid fa-right-from-bracket me-1"></i>Exit</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8"><div class="empty-state"><i class="fa-solid fa-people-group"></i>No visitor records.</div></td></tr>{% endfor %}</tbody></table></div>{% include "partials/pagination.html" %}</div>
+{% if caps|has_cap:"manage_settings" %}<form method="post" action="{% url 'visitors:purge' %}" class="mt-3 text-end" data-confirm="Permanently delete visitor records older than the retention period ({{ club.visitor_retention_days }} days)?">{% csrf_token %}<button class="btn btn-sm btn-light text-danger"><i class="fa-solid fa-broom me-1"></i>Apply retention policy ({{ club.visitor_retention_days }} days)</button></form>{% endif %}
+{% endblock %}

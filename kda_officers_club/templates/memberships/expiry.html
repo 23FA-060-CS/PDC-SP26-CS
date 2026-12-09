@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Expiry Tracking{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'memberships:overview' %}">Memberships</a> / Expiry</div><h1>Membership Expiry Tracking</h1></div>
+  <a class="btn btn-light" href="{% url 'reports:run' 'upcoming-expirations' %}"><i class="fa-solid fa-file-export me-1"></i>Expiry report</a></div>
+{% include "memberships/_tabs.html" with active="expiry" %}
+<div class="alert alert-light border small"><i class="fa-solid fa-circle-info me-1"></i>Status is calculated from expiry dates. Memberships are <strong>never</strong> suspended or cancelled automatically — use the actions on each member profile according to club policy.</div>
+<div class="row g-3">
+{% for b in buckets %}
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header"><h2>{{ b.label }}</h2><span class="badge {% if b.days <= 7 %}text-bg-danger{% elif b.days <= 15 %}text-bg-warning{% else %}text-bg-light border{% endif %}">{{ b.members.count }}</span></div>
+    <div class="list-compact" style="max-height:420px;overflow:auto">{% for m in b.members %}<a class="item" href="{% url 'members:detail' m.pk %}?tab=membership">
+      <span class="grow"><span class="t1 d-block">{{ m.full_name }}</span><span class="t2">{{ m.member_id }} · {{ m.mobile }}</span></span><span class="small fw-semibold">{{ m.membership_expiry|date:"d M" }}<span class="d-block text-muted text-end">{{ m.days_to_expiry }}d</span></span></a>
+    {% empty %}<div class="empty-state py-4">None</div>{% endfor %}</div></div></div>
+{% endfor %}
+  <div class="col-12"><div class="card"><div class="card-header"><h2>Already expired ({{ expired.count }})</h2>
+    {% if caps|has_cap:"manage_memberships" and expired %}<form method="post" action="{% url 'memberships:bulk_mark_expired' %}" data-confirm="Formally mark all date-expired active memberships as EXPIRED? This is recorded in each member's history.">{% csrf_token %}<button class="btn btn-sm btn-light"><i class="fa-solid fa-calendar-xmark me-1"></i>Formally mark all as expired</button></form>{% endif %}</div>
+    <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Member ID</th><th>Name</th><th>Category</th><th>Mobile</th><th>Expired on</th><th>Recorded status</th><th></th></tr></thead>
+    <tbody>{% for m in expired %}<tr><td class="mono">{{ m.member_id }}</td><td class="fw-semibold">{{ m.full_name }}</td><td>{{ m.category.name }}</td><td>{{ m.mobile }}</td><td class="nowrap">{{ m.membership_expiry|date:"d M Y" }}</td><td>{{ m.status|badge }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-gold" href="{% url 'members:detail' m.pk %}?tab=membership">Renew</a></td></tr>
+    {% empty %}<tr><td colspan="7"><div class="empty-state">No expired memberships</div></td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+<ul class="nav nav-tabs-clean mb-3">
+  <li class="nav-item"><a class="nav-link {% if active == 'staff' %}active{% endif %}" href="{% url 'accounts:staff_list' %}">Staff Accounts</a></li>
+  <li class="nav-item"><a class="nav-link {% if active == 'roles' %}active{% endif %}" href="{% url 'accounts:role_list' %}">Roles &amp; Permissions</a></li>
+  <li class="nav-item"><a class="nav-link {% if active == 'logins' %}active{% endif %}" href="{% url 'accounts:login_history' %}">Login History</a></li>
+</ul>

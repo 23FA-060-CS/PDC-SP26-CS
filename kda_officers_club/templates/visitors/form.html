@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Register Visitor{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'visitors:list' %}">Visitors</a> / New</div><h1>Register Visitor Entry</h1></div></div>
+<div class="card" style="max-width:860px"><div class="card-body">{% include "partials/form_errors.html" %}
+<form method="post" novalidate>{% csrf_token %}{% include "partials/form_fields.html" %}
+<button class="btn btn-primary"><i class="fa-solid fa-id-badge me-1"></i>Register &amp; issue pass</button> <a class="btn btn-light" href="{% url 'visitors:list' %}">Cancel</a></form></div></div>
+{% endblock %}

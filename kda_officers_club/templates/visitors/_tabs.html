@@ -1,0 +1,5 @@
+<ul class="nav nav-tabs-clean mb-3">
+  <li class="nav-item"><a class="nav-link {% if active == 'list' %}active{% endif %}" href="{% url 'visitors:list' %}">Visitor Log</a></li>
+  <li class="nav-item"><a class="nav-link" href="{% url 'visitors:list' %}?state=inside">Currently Inside</a></li>
+  <li class="nav-item"><a class="nav-link {% if active == 'checkin' %}active{% endif %}" href="{% url 'visitors:checkin' %}">Member Check-in</a></li>
+</ul>

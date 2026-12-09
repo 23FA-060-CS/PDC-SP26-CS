@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Audit entry{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'audit:list' %}">Audit</a> / #{{ a.pk }}</div><h1>{{ a.action }}</h1></div></div>
+<div class="card" style="max-width:960px"><div class="card-body"><dl class="dl-grid mb-4"><div><dt>Timestamp</dt><dd>{{ a.timestamp|date:"d M Y H:i:s" }}</dd></div><div><dt>User</dt><dd>{{ a.username|default:"—" }}</dd></div>
+<div><dt>IP address</dt><dd class="mono">{{ a.ip_address|default:"—" }}</dd></div><div><dt>Record</dt><dd>{{ a.model_label }} #{{ a.object_id }}</dd></div><div style="grid-column:1/-1"><dt>Object</dt><dd>{{ a.object_repr }}</dd></div>
+<div style="grid-column:1/-1"><dt>Message</dt><dd>{{ a.message|default:"—" }}</dd></div><div style="grid-column:1/-1"><dt>User agent</dt><dd class="small">{{ a.user_agent }}</dd></div></dl>
+{% if a.changes %}<h6>Changes</h6><table class="table table-sm table-bordered"><thead><tr><th>Field</th><th>Value / change</th></tr></thead><tbody>{% for k, v in a.changes.items %}<tr><td class="mono">{{ k }}</td><td class="small">{% if v.from is not None or v.to is not None %}<span class="text-danger">{{ v.from|default:"∅" }}</span> → <span class="text-success">{{ v.to|default:"∅" }}</span>{% else %}{{ v }}{% endif %}</td></tr>{% endfor %}</tbody></table>{% endif %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'core:settings_hub' %}">Settings</a> / {{ title }}</div><h1>{% if obj %}Edit{% else %}New{% endif %} {{ title }}</h1></div></div>
+<div class="card" style="max-width:980px"><div class="card-body">{% include "partials/form_errors.html" %}
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}{% include "partials/form_fields.html" %}
+<div class="d-flex gap-2"><button class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>Save</button>
+<a class="btn btn-light" href="{% if back_url %}{{ back_url }}{% elif back %}{% url back %}{% else %}{% url 'core:settings_hub' %}{% endif %}">Cancel</a></div></form></div></div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'core:dashboard' %}">Dashboard</a> / Payments</div><h1>Payments &amp; Finance</h1></div>
+  <div class="d-flex gap-2">{% include "partials/export_buttons.html" %}
+  {% if caps|has_cap:"view_financial_reports" %}<a class="btn btn-light" href="{% url 'reports:run' 'daily-collections' %}?preset=today"><i class="fa-solid fa-cash-register me-1"></i>Today's collection</a>{% endif %}
+  {% if caps|has_cap:"record_payment" %}<a class="btn btn-gold" href="{% url 'finance:payment_create' %}"><i class="fa-solid fa-plus me-1"></i>Record payment</a>{% endif %}</div></div>
+{% include "finance/_tabs.html" with active="payments" %}
+{% if pending %}<div class="alert alert-warning d-flex align-items-center"><i class="fa-solid fa-hourglass-half me-2"></i>{{ pending }} payment{{ pending|pluralize }} awaiting finalisation by the Accounts Officer.<a class="ms-auto btn btn-sm btn-warning" href="?status=PENDING">Review</a></div>{% endif %}
+<form class="filter-bar" method="get"><div class="row g-2 align-items-end">
+  <div class="col-lg-3"><label class="form-label">Search</label>{{ form.q }}</div>
+  <div class="col-6 col-lg-2"><label class="form-label">From</label>{{ form.date_from }}</div><div class="col-6 col-lg-2"><label class="form-label">To</label>{{ form.date_to }}</div>
+  <div class="col-6 col-lg"><label class="form-label">Type</label>{{ form.category }}</div><div class="col-6 col-lg"><label class="form-label">Method</label>{{ form.method }}</div>
+  <div class="col-6 col-lg"><label class="form-label">Status</label>{{ form.status }}</div><div class="col-6 col-lg-auto"><button class="btn btn-primary w-100 px-4" title="Apply filters"><i class="fa-solid fa-filter"></i></button></div>
+</div></form>
+<div class="card table-card"><div class="card-header"><h2>Transactions</h2><span class="kpi-pill">Finalised total: {{ club.currency }} {{ totals|money }}</span></div>
+<div class="table-responsive"><table class="table table-hover align-middle">
+<thead><tr><th>{% sort_link "payment_date" "Date" %}</th><th>{% sort_link "transaction_id" "Transaction" %}</th><th>Receipt</th><th>{% sort_link "member_name" "Member" %}</th><th>Type</th><th>Method</th><th class="text-end">{% sort_link "amount" "Amount" %}</th><th>Status</th><th>Recorded by</th></tr></thead>
+<tbody>{% for p in page %}<tr data-href="{% url 'finance:payment_detail' p.pk %}" class="row-link"><td class="nowrap">{{ p.payment_date|date:"d M Y" }}</td><td class="mono">{{ p.transaction_id }}</td><td class="mono">{{ p.receipt_number|default:"—" }}</td>
+<td><span class="fw-semibold">{{ p.member_name }}</span><span class="sub mono">{{ p.member.member_id }}</span></td><td>{{ p.category.name }}{% if p.booking %}<span class="sub">{{ p.booking.reference }}</span>{% endif %}</td><td>{{ p.method.name }}</td>
+<td class="text-end fw-semibold">{{ p.amount|money }}</td><td>{{ p.status|badge }}</td><td class="small">{{ p.recorded_by }}</td></tr>
+{% empty %}<tr><td colspan="9"><div class="empty-state"><i class="fa-solid fa-receipt"></i>No transactions found.</div></td></tr>{% endfor %}</tbody></table></div>{% include "partials/pagination.html" %}</div>
+{% endblock %}

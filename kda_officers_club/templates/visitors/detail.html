@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load kda %}
+{% block title %}{{ v.pass_number }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="crumbs"><a href="{% url 'visitors:list' %}">Visitors</a> / {{ v.pass_number }}</div><h1>{{ v.visitor.full_name }}</h1></div>
+<div class="d-flex gap-2"><a class="btn btn-light" target="_blank" href="{% url 'visitors:pass' v.pk %}"><i class="fa-solid fa-print me-1"></i>Print visitor pass</a>
+{% if not v.exit_at and caps|has_cap:"manage_visitors" %}<form method="post" action="{% url 'visitors:exit' v.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-primary"><i class="fa-solid fa-right-from-bracket me-1"></i>Record exit</button></form>{% endif %}</div></div>
+<div class="row g-3"><div class="col-lg-6"><div class="card"><div class="card-header"><h2>Visit details</h2>{{ v.status|badge }}</div><div class="card-body"><dl class="dl-grid">
+<div><dt>Pass number</dt><dd class="mono">{{ v.pass_number }}</dd></div><div><dt>Phone</dt><dd>{{ v.visitor.phone }}</dd></div><div><dt>CNIC</dt><dd class="mono">{{ v.visitor.cnic|cnic:user|default:"—" }}</dd></div>
+<div><dt>Visiting member</dt><dd>{% if v.visiting_member %}<a href="{% url 'members:detail' v.visiting_member_id %}">{{ v.visiting_member.full_name }}</a>{% else %}—{% endif %}</dd></div>
+<div><dt>Purpose</dt><dd>{{ v.purpose }}</dd></div><div><dt>Vehicle</dt><dd>{{ v.vehicle_number|default:"—" }}</dd></div>
+<div><dt>Entry</dt><dd>{{ v.entry_at|date:"d M Y H:i" }}<span class="d-block small text-muted">{{ v.recorded_by }}</span></dd></div><div><dt>Exit</dt><dd>{{ v.exit_at|date:"d M Y H:i"|default:"Inside" }}<span class="d-block small text-muted">{{ v.exit_recorded_by|default:"" }}</span></dd></div>
+<div style="grid-column:1/-1"><dt>Remarks</dt><dd>{{ v.remarks|default:"—" }}</dd></div></dl></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header"><h2>Previous visits</h2><a class="small" href="{% url 'visitors:history' v.visitor_id %}">Full history</a></div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Date</th><th>Purpose</th><th>Visiting</th></tr></thead>
+<tbody>{% for h in history %}<tr data-href="{% url 'visitors:detail' h.pk %}" class="row-link"><td class="nowrap">{{ h.entry_at|date:"d M Y H:i" }}</td><td>{{ h.purpose }}</td><td>{{ h.visiting_member.full_name|default:"—" }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">First visit.</td></tr>{% endfor %}</tbody></table></div></div></div></div>
+{% endblock %}

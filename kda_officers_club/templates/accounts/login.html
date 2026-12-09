@@ -1,0 +1,55 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · {{ club.club_name }}</title>
+<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head><body>
+<div class="login-page">
+  <section class="login-art">
+    <div>
+      <div class="crest">{% if club.logo %}<img src="{{ club.logo.url }}" alt="Club logo">{% else %}KDA{% endif %}</div>
+      <h1>{{ club.club_name|upper }}</h1>
+      <div class="tag">Club Management Information System</div>
+      <div class="divider"></div>
+      <p>Members, memberships, bookings, finance and reception — managed securely in one place for the officers and staff of the club.</p>
+    </div>
+    <div class="small" style="color:#7d8db0;position:relative;z-index:1">
+      <i class="fa-solid fa-shield-halved text-gold me-2"></i>Authorised office devices only. All activity is logged.
+    </div>
+  </section>
+  <section class="login-form-wrap">
+    <div class="login-card">
+      <div class="text-center mb-4 d-lg-none">
+        <div class="brand-mark mx-auto mb-2" style="width:64px;height:64px">{% if club.logo %}<img src="{{ club.logo.url }}" alt="">{% else %}KDA{% endif %}</div>
+        <h4 class="mb-0">{{ club.club_name|upper }}</h4>
+      </div>
+      <div class="card"><div class="card-body p-4 p-md-5">
+        <h3 class="mb-1">Welcome back</h3>
+        <p class="text-muted mb-4">Sign in with your staff account to continue.</p>
+        {% if error %}<div class="alert alert-danger py-2"><i class="fa-solid fa-circle-exclamation me-2"></i>{{ error }}</div>{% endif %}
+        {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} py-2">{{ message }}</div>{% endfor %}
+        <form method="post" novalidate>{% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+          <div class="mb-3">
+            <label class="form-label" for="id_username">Username</label>
+            <div class="position-relative"><input id="id_username" name="username" class="form-control" autocomplete="username" required autofocus value="{{ form.username.value|default:'' }}"></div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label" for="id_password">Password</label>
+            <div class="position-relative">
+              <input id="id_password" name="password" type="password" class="form-control pe-5" autocomplete="current-password" required>
+              <button type="button" class="pw-toggle" data-toggle-password="id_password" aria-label="Show password"><i class="fa-regular fa-eye"></i></button>
+            </div>
+          </div>
+          <button class="btn btn-primary w-100"><i class="fa-solid fa-right-to-bracket me-2"></i>Sign in</button>
+        </form>
+      </div></div>
+      <p class="text-center text-muted small mt-4">Forgot your password? Contact the system administrator.</p>
+    </div>
+  </section>
+</div>
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+</body></html>

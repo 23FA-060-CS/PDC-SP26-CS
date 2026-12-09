@@ -1,0 +1,9 @@
+# KDA Officers Club CMIS - Python dependencies (pinned, tested versions)
+Django==5.2.20
+psycopg2-binary==2.9.13
+openpyxl==3.1.5
+reportlab==5.0.1
+qrcode==8.2
+pillow==13.0.0.post1
+cryptography==50.0.1
+gunicorn==27.0.1

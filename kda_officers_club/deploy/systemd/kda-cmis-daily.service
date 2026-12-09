@@ -1,0 +1,12 @@
+# /etc/systemd/system/kda-cmis-daily.service
+[Unit]
+Description=KDA CMIS daily tasks (notifications, encrypted backup, retention)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=kda
+Group=kda
+WorkingDirectory=/opt/kda-cmis/app
+EnvironmentFile=/opt/kda-cmis/app/.env
+ExecStart=/opt/kda-cmis/venv/bin/python manage.py run_daily_tasks
