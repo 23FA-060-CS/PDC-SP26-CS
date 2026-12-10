@@ -5,11 +5,12 @@
 <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
 <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
+{% include "partials/favicon.html" %}
 </head><body>
 <div class="login-page">
   <section class="login-art">
     <div>
-      <div class="crest">{% if club.logo %}<img src="{{ club.logo.url }}" alt="Club logo">{% else %}KDA{% endif %}</div>
+      {% include "partials/brand_logo.html" with cls="crest" %}
       <h1>{{ club.club_name|upper }}</h1>
       <div class="tag">Club Management Information System</div>
       <div class="divider"></div>
@@ -22,8 +23,9 @@
   <section class="login-form-wrap">
     <div class="login-card">
       <div class="text-center mb-4 d-lg-none">
-        <div class="brand-mark mx-auto mb-2" style="width:64px;height:64px">{% if club.logo %}<img src="{{ club.logo.url }}" alt="">{% else %}KDA{% endif %}</div>
+        {% include "partials/brand_logo.html" with cls="brand-mark brand-mark-lg mx-auto mb-2" %}
         <h4 class="mb-0">{{ club.club_name|upper }}</h4>
+        <div class="small text-muted text-uppercase" style="letter-spacing:.14em">Management System</div>
       </div>
       <div class="card"><div class="card-body p-4 p-md-5">
         <h3 class="mb-1">Welcome back</h3>

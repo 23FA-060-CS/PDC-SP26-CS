@@ -37,6 +37,15 @@ h1,h2,h3,h4,h5,h6 { color: var(--navy-900); font-weight: 650; letter-spacing: -.
 .brand-mark { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0;
   background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: var(--navy-900); font-weight: 800; font-size: .95rem; box-shadow: 0 4px 14px rgba(201,165,76,.3); overflow: hidden; }
 .brand-mark img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+/* Official logo tile (partials/brand_logo.html). The image is only ever scaled proportionally:
+   white tile + thin gold edge keeps the logo's own colours legible on navy backgrounds. */
+.brand-logo { display: grid; place-items: center; flex-shrink: 0; overflow: hidden; background: #fff;
+  border: 1.5px solid var(--gold-500); padding: 4px; }
+.brand-logo img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.brand-logo.brand-mark { width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.brand-logo.brand-mark-sm { width: 36px; height: 36px; border-radius: 9px; padding: 3px; box-shadow: none; }
+.brand-logo.brand-mark-lg { width: 72px; height: 72px; border-radius: 16px; padding: 6px; box-shadow: 0 6px 18px rgba(11,31,58,.15); }
+.topbar-brand { display: inline-flex; align-items: center; }
 .brand-text .name { color: #fff; font-weight: 700; font-size: .95rem; letter-spacing: .04em; line-height: 1.15; }
 .brand-text .sub { color: var(--gold-400); font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; }
 .sidebar-nav { flex: 1; overflow-y: auto; padding: .9rem .75rem 1rem; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent; }
@@ -181,8 +190,7 @@ tr.row-link { cursor: pointer; }
 .login-art { background: radial-gradient(1200px 600px at -10% -10%, var(--navy-600), transparent 60%), linear-gradient(140deg, var(--navy-950), var(--navy-900) 55%, var(--navy-800)); color: #fff; padding: 3.5rem; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
 .login-art::before { content: ""; position: absolute; width: 520px; height: 520px; border-radius: 50%; border: 60px solid rgba(201,165,76,.08); right: -180px; bottom: -180px; }
 .login-art::after { content: ""; position: absolute; width: 260px; height: 260px; border-radius: 50%; border: 1px solid rgba(201,165,76,.35); right: 60px; bottom: 80px; }
-.login-art .crest { width: 84px; height: 84px; border-radius: 22px; display: grid; place-items: center; font-size: 1.7rem; font-weight: 800; background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: var(--navy-950); box-shadow: 0 10px 30px rgba(201,165,76,.35); overflow: hidden; }
-.login-art .crest img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.login-art .crest { position: relative; z-index: 1; width: 112px; height: 112px; border-radius: 24px; padding: 10px; border-width: 2px; box-shadow: 0 12px 34px rgba(0,0,0,.35), 0 0 0 6px rgba(201,165,76,.15); }
 .login-art h1 { color: #fff; font-size: 2.5rem; font-weight: 800; letter-spacing: .06em; margin-top: 2rem; }
 .login-art .tag { color: var(--gold-400); letter-spacing: .3em; text-transform: uppercase; font-size: .78rem; font-weight: 600; }
 .login-art .divider { width: 64px; height: 3px; background: var(--gold-500); border-radius: 2px; margin: 1.5rem 0; }
@@ -223,6 +231,11 @@ a.item:hover { background: var(--grey-50); }
   .topbar .club-title { display: none; }
   .login-page { grid-template-columns: 1fr; }
   .login-art { display: none; }
+}
+@media (max-width: 575.98px) {
+  /* Phones: tighter top bar so the logo, search and alerts all fit. */
+  .topbar { gap: .55rem; padding: 0 .85rem; }
+  .brand-logo.brand-mark-sm { width: 34px; height: 34px; }
 }
 
 /* ---------- Print */

@@ -1,5 +1,7 @@
 from django.conf import settings
+from django.templatetags.static import static
 from django.urls import include, path
+from django.views.generic import RedirectView
 from django.views.static import serve
 
 from members.card_views import verify_card
@@ -18,6 +20,8 @@ urlpatterns = [
     path("audit/", include("audit.urls")),
     path("imports/", include("imports.urls")),
     path("verify/<str:token>/", verify_card, name="verify_card"),
+    # Browsers request /favicon.ico directly; point them at the central logo asset.
+    path("favicon.ico", RedirectView.as_view(url=static("img/branding/kda-logo.png"), permanent=False)),
 ]
 
 handler403 = "core.views.handler403"

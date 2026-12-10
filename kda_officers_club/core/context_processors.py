@@ -1,8 +1,10 @@
+from .branding import LOGO_ALT, logo_url
 from .models import ClubSettings
 
 
 def club(request):
-    ctx = {"club": ClubSettings.load()}
+    cfg = ClubSettings.load()
+    ctx = {"club": cfg, "brand_logo_url": logo_url(cfg), "brand_logo_alt": LOGO_ALT}
     user = getattr(request, "user", None)
     if user and user.is_authenticated:
         from notifications.services import unread_count_for

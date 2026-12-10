@@ -56,6 +56,28 @@ attempts and lockouts, with IP address).
 Server-level settings (network allow-list, session timeout, lockout, upload limits, backup folders and
 passphrase) are in the `.env` file. See [01_INSTALLATION.md](01_INSTALLATION.md).
 
+## Branding (logo)
+
+The official KDA logo is stored once, at `static/img/branding/kda-logo.png`, and is used from there for:
+the sidebar and mobile top bar, the login page, the browser tab icon (favicon, including `/favicon.ico`), the
+card-verification page, every printable page (payment receipt, member profile, report print, visitor pass,
+booking confirmation), and the PDFs (membership card, payment receipt, report exports).
+
+All of these go through one helper (`core/branding.py`) and one template (`templates/partials/brand_logo.html`).
+The image is only ever scaled in proportion: it is never cropped, stretched or recoloured. On the navy header bands
+it sits on a white tile with a thin gold edge, so its own colours stay readable.
+
+To change the logo, do either of these:
+
+* **Without touching files:** upload an image in **Settings → Club profile → Logo**. An uploaded logo takes
+  precedence everywhere. Clear it to go back to the official file.
+* **For the whole installation:** replace `static/img/branding/kda-logo.png` with the new image (keep the
+  file name), then run `python manage.py collectstatic` on production servers.
+
+The supplied logo file is 190 × 193 pixels. It looks sharp on screen and at card size, but on a large print a
+higher-resolution PNG (about 800 px or more, transparent background) would print more crisply. Replace the file
+as described above if the club has one.
+
 ## Member import
 
 Use this to bring in members from existing Excel or CSV registers.

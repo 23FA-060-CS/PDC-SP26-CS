@@ -4,9 +4,9 @@ from django.utils import timezone
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A5
 from reportlab.lib.units import mm
-from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
+from core.branding import draw_logo
 from core.models import ClubSettings
 
 NAVY = colors.HexColor("#0B1F3A")
@@ -46,12 +46,8 @@ def render_receipt_pdf(payment):
     c.setFillColor(GOLD)
     c.rect(0, H - 31.2 * mm, W, 1.2 * mm, fill=1, stroke=0)
     x = 12 * mm
-    if cfg.logo:
-        try:
-            c.drawImage(ImageReader(cfg.logo.path), 10 * mm, H - 26 * mm, 20 * mm, 20 * mm, preserveAspectRatio=True, mask="auto")
-            x = 34 * mm
-        except Exception:
-            pass
+    if draw_logo(c, 9 * mm, H - 27 * mm, 24 * mm):
+        x = 37 * mm
     c.setFillColor(colors.white)
     c.setFont("Helvetica-Bold", 15)
     c.drawString(x, H - 14 * mm, cfg.club_name.upper())

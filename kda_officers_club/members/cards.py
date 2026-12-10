@@ -11,6 +11,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 from audit import services as audit
+from core.branding import draw_logo
 from core.models import ClubSettings, Counter
 
 from .models import MembershipCard
@@ -60,13 +61,8 @@ def render_card_pdf(card, verify_url):
     c.rect(0, CARD_H - 15 * mm, CARD_W, 1 * mm, fill=1, stroke=0)
     c.rect(0, 0, CARD_W, 2.2 * mm, fill=1, stroke=0)
     x_text = 4 * mm
-    if cfg.logo:
-        try:
-            c.drawImage(ImageReader(cfg.logo.path), 3 * mm, CARD_H - 12.5 * mm, 11 * mm, 11 * mm,
-                        preserveAspectRatio=True, mask="auto")
-            x_text = 16 * mm
-        except Exception:
-            pass
+    if draw_logo(c, 2.5 * mm, CARD_H - 13 * mm, 12 * mm, pad=0.9 * mm, radius=1.6 * mm):
+        x_text = 16.5 * mm
     c.setFillColor(colors.white)
     c.setFont("Helvetica-Bold", 10.5)
     c.drawString(x_text, CARD_H - 7 * mm, cfg.club_name.upper()[:34])

@@ -1,3 +1,4 @@
 {% extends "print_base.html" %}
 {% block title %}{{ rep.title }}{% endblock %}{% block doctitle %}{{ rep.title|upper }}{% if subtitle %}<div class="small fw-normal">{{ subtitle }}</div>{% endif %}{% endblock %}
+{% block print_css %}<style>@page{size:A4 landscape;margin:10mm}@media print{.doc{max-width:none}}</style>{% endblock %}
 {% block body %}{% include "reports/_table.html" %}<p class="small text-muted">Confidential — generated from live data.</p>{% endblock %}

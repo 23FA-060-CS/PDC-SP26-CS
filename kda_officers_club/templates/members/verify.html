@@ -1,9 +1,9 @@
 {% load static kda %}<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Membership Verification · {{ club.club_name }}</title><meta name="robots" content="noindex">
-<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}"><link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}"><link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}"><link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}"><link rel="stylesheet" href="{% static 'css/app.css' %}">{% include "partials/favicon.html" %}</head>
 <body class="d-flex align-items-center justify-content-center p-3" style="min-height:100vh;background:linear-gradient(140deg,var(--navy-950),var(--navy-800))">
 <div class="card" style="max-width:420px;width:100%;border-radius:20px"><div class="card-body p-4 text-center">
-  <div class="brand-mark mx-auto mb-2">{% if club.logo %}<img src="{{ club.logo.url }}" alt="">{% else %}KDA{% endif %}</div>
+  {% include "partials/brand_logo.html" with cls="brand-mark brand-mark-lg mx-auto mb-2" %}
   <div class="small-caps">{{ club.club_name }}</div><h4 class="mb-4">Membership Verification</h4>
   {% if not card %}
     <div class="display-6 text-danger mb-2"><i class="fa-solid fa-circle-xmark"></i></div><h5 class="text-danger">Card not recognised</h5><p class="text-muted small">This QR code does not match any card issued by the club.</p>

@@ -94,6 +94,8 @@ def export_pdf(filename, headers, rows, title="Report", subtitle="", totals=None
     from reportlab.lib.units import mm
     from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+    from django.utils.html import escape as escape_html
+
     from core.models import ClubSettings
 
     if landscape_mode is None:
@@ -106,12 +108,29 @@ def export_pdf(filename, headers, rows, title="Report", subtitle="", totals=None
     ss = getSampleStyleSheet()
     cell = ParagraphStyle("cell", parent=ss["BodyText"], fontSize=7.5, leading=9)
     head = ParagraphStyle("head", parent=cell, textColor=colors.white, fontName="Helvetica-Bold")
-    story = [
-        Paragraph(f"<font color='#0B1F3A' size='15'><b>{club.club_name.upper()}</b></font>", ss["Title"]),
-        Paragraph(f"<b>{title}</b>" + (f" &mdash; {subtitle}" if subtitle else ""), ss["Heading4"]),
+    from core.branding import logo_path
+    heading = [
+        Paragraph(f"<font color='#0B1F3A' size='15'><b>{escape_html(club.club_name.upper())}</b></font>",
+                  ParagraphStyle("club", parent=ss["Title"], alignment=0, spaceAfter=2)),
+        Paragraph(f"<b>{escape_html(title)}</b>" + (f" &mdash; {escape_html(subtitle)}" if subtitle else ""), ss["Heading4"]),
         Paragraph(f"<font size='8' color='#666666'>Generated {timezone.localtime():%d %b %Y %H:%M}</font>", ss["Normal"]),
-        Spacer(1, 4 * mm),
     ]
+    lp = logo_path(club)
+    if lp:
+        from reportlab.platypus import Image as RLImage
+        from reportlab.lib.utils import ImageReader
+        iw, ih = ImageReader(lp).getSize()
+        side = 18 * mm
+        logo = RLImage(lp, width=side * min(1, iw / ih), height=side * min(1, ih / iw))  # proportional
+        head_tbl = Table([[logo, heading]], colWidths=[side + 6 * mm, None])
+        head_tbl.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                      ("LINEBELOW", (0, 0), (-1, 0), 1.5, colors.HexColor("#0B1F3A"))]))
+        story = [head_tbl, Spacer(1, 1.2 * mm)]
+    else:
+        story = heading
+    story += [Table([[""]], colWidths=[30 * mm], rowHeights=[1.2 * mm],
+                    style=[("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#C9A54C"))], hAlign="LEFT"),
+              Spacer(1, 4 * mm)]
     from django.utils.html import escape
     data = [[Paragraph(escape(str(h)), head) for h in headers]]
     for r in rows:

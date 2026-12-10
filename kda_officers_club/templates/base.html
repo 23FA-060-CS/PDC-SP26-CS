@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% include "partials/favicon.html" %}
   {% block head %}{% endblock %}
 </head>
 <body data-member-lookup="{% url 'core:member_lookup' %}">
@@ -14,7 +15,7 @@
 <div class="app-shell">
   <aside class="sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
-      <div class="brand-mark">{% if club.logo %}<img src="{{ club.logo.url }}" alt="Logo">{% else %}KDA{% endif %}</div>
+      {% include "partials/brand_logo.html" with cls="brand-mark" %}
       <div class="brand-text"><div class="name">{{ club.club_name|upper }}</div><div class="sub">Management System</div></div>
     </div>
     <nav class="sidebar-nav">
@@ -58,6 +59,7 @@
   <div class="main">
     <header class="topbar">
       <button class="icon-btn d-lg-none" data-toggle-sidebar aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+      <a href="{% url 'core:dashboard' %}" class="topbar-brand d-lg-none" aria-label="Dashboard">{% include "partials/brand_logo.html" with cls="brand-mark brand-mark-sm" %}</a>
       <div class="club-title">{{ club.club_name|upper }}</div>
       <form class="global-search" action="{% url 'core:search' %}" method="get" role="search">
         <i class="fa-solid fa-magnifying-glass"></i>

@@ -1,12 +1,13 @@
 {% load static %}<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{% block title %}{% endblock %} · {{ club.club_name }}</title>
-<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}"><link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}"><link rel="stylesheet" href="{% static 'css/app.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}"><link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}"><link rel="stylesheet" href="{% static 'css/app.css' %}">{% include "partials/favicon.html" %}
 <style>body{background:#fff;font-size:12px}.doc{max-width:900px;margin:0 auto;padding:28px}.doc-head{display:flex;align-items:center;gap:16px;border-bottom:3px solid var(--navy-900);padding-bottom:12px;margin-bottom:18px}
-.doc-head .crest{width:64px;height:64px;border-radius:14px;background:var(--navy-900);color:var(--gold-400);display:grid;place-items:center;font-weight:800;overflow:hidden}.doc-head .crest img{width:100%;height:100%;object-fit:contain;background:#fff}
+.doc-head .crest{width:68px;height:68px;padding:5px;border-radius:12px;background:#fff;border:1.5px solid var(--gold-500);display:grid;place-items:center;overflow:hidden;flex-shrink:0}.doc-head .crest img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .doc-head h1{font-size:20px;margin:0;letter-spacing:.06em}.doc-head .sub{color:var(--grey-500);font-size:11px}.gold-rule{height:3px;background:var(--gold-500);margin-top:-15px;margin-bottom:18px;width:120px}
 .doc table{font-size:11px}.doc h5{font-size:13px;margin-top:18px;color:var(--navy-900);text-transform:uppercase;letter-spacing:.08em}
-@media print{.toolbar{display:none}.doc{padding:0}}</style></head>
+@media print{.toolbar{display:none}.doc{padding:0}}</style>{% block print_css %}{% endblock %}</head>
 <body><div class="toolbar text-center py-2 border-bottom bg-light"><button onclick="window.print()" class="btn btn-sm btn-primary"><i class="fa-solid fa-print me-1"></i>Print</button> <button onclick="window.close()" class="btn btn-sm btn-light">Close</button></div>
-<div class="doc"><div class="doc-head"><div class="crest">{% if club.logo %}<img src="{{ club.logo.url }}" alt="">{% else %}KDA{% endif %}</div>
+<div class="doc"><div class="doc-head">{% include "partials/brand_logo.html" with cls="crest" %}
 <div class="flex-grow-1"><h1>{{ club.club_name|upper }}</h1><div class="sub">{{ club.address|linebreaksbr }}{% if club.phone %} · {{ club.phone }}{% endif %}{% if club.email %} · {{ club.email }}{% endif %}</div></div>
 <div class="text-end"><div class="fw-bold text-navy">{% block doctitle %}{% endblock %}</div><div class="sub">Printed {% now "d M Y H:i" %} by {{ user.display_name }}</div></div></div><div class="gold-rule"></div>
 {% block body %}{% endblock %}</div></body></html>
