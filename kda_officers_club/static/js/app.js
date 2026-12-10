@@ -19,8 +19,86 @@
   });
 
   // Prevent double submission of forms (duplicate payments, bookings...)
+  // ---- Field-level validation (mirrors the server rules; the server always re-checks) ----
+  const MOBILE_EX = "03001234567", CNIC_EX = "42101-1234567-1";
+  const RULES = {
+    cnic(v) {
+      if (/[^\d-]/.test(v)) return "CNIC may contain digits only - no letters, spaces or symbols (e.g. " + CNIC_EX + ").";
+      const d = v.replace(/-/g, "");
+      if (d.length !== 13) return "CNIC must contain exactly 13 digits (you entered " + d.length + ").";
+      if (!/^\d{5}-\d{7}-\d$/.test(v)) return "Use the format XXXXX-XXXXXXX-X (e.g. " + CNIC_EX + ").";
+      return "";
+    },
+    mobile(v) {
+      if (!/^\d+$/.test(v)) return "Use digits only - no spaces, dashes, letters or +92 (e.g. " + MOBILE_EX + ").";
+      if (v.length !== 11) return "Mobile number must be exactly 11 digits (you entered " + v.length + ").";
+      if (!v.startsWith("03")) return "Mobile number must start with 03 (e.g. " + MOBILE_EX + ").";
+      return "";
+    },
+    name(v) {
+      v = v.replace(/\s+/g, " ").trim();
+      if (/\d/.test(v)) return "Name cannot contain numbers.";
+      if (!/^\p{L}+(?:[ '\-]\p{L}+)*$/u.test(v)) return "Name may contain only letters, spaces, hyphens (-) and apostrophes ('), and must start and end with a letter.";
+      if ((v.match(/\p{L}/gu) || []).length < 2) return "Name must contain at least 2 letters.";
+      return "";
+    },
+    email(v) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "Enter a valid email address (e.g. name@example.com).";
+    },
+    "date-not-future"(v, el) {
+      return el.max && v > el.max ? (el.name === "date_of_birth" ? "Date of birth cannot be in the future." : "Registration date cannot be in the future.") : "";
+    },
+  };
+  function formatCnic(el) {
+    if (!/^[\d-]*$/.test(el.value)) return;           // leave invalid characters visible so the error is shown
+    const d = el.value.replace(/-/g, "").slice(0, 13);
+    const out = d.length > 12 ? d.slice(0, 5) + "-" + d.slice(5, 12) + "-" + d.slice(12)
+              : d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
+    if (out !== el.value) el.value = out;
+  }
+  function feedbackFor(el) {
+    let fb = el.parentElement.querySelector(".client-feedback");
+    if (!fb) { fb = document.createElement("div"); fb.className = "client-feedback errorlist"; fb.setAttribute("role", "alert"); el.insertAdjacentElement("afterend", fb); }
+    return fb;
+  }
+  function checkField(el) {
+    const v = el.value.trim();
+    let msg = "";
+    if (!v) msg = el.required ? "This field is required." : "";
+    else if (RULES[el.dataset.validate]) msg = RULES[el.dataset.validate](v, el);
+    const fb = feedbackFor(el);
+    fb.textContent = msg;
+    fb.hidden = !msg;
+    el.classList.toggle("is-invalid", !!msg);
+    el.classList.toggle("is-valid", !msg && !!v);
+    el.setAttribute("aria-invalid", msg ? "true" : "false");
+    if (msg) { const srv = el.parentElement.querySelector("ul.errorlist"); if (srv) srv.hidden = true; }
+    return !msg;
+  }
+  $$("[data-validate]").forEach(el => {
+    if (el.disabled || el.readOnly) return;
+    el.addEventListener("input", () => {
+      if (el.dataset.validate === "cnic") formatCnic(el);
+      if (el.dataset.validate === "mobile" || el.classList.contains("is-invalid")) checkField(el);
+    });
+    el.addEventListener("blur", () => { if (el.value.trim() || el.classList.contains("is-invalid")) checkField(el); });
+  });
   $$("form").forEach(f => {
-    if (f.method.toLowerCase() !== "post") return;
+    const fields = $$("[data-validate]", f).filter(el => !el.disabled && !el.readOnly);
+    if (!fields.length) return;
+    f.addEventListener("submit", e => {
+      const bad = fields.filter(el => !checkField(el));
+      if (bad.length) {
+        e.preventDefault();
+        e.stopImmediatePropagation();       // keep the double-submit guard from locking the button
+        bad[0].focus();
+        bad[0].scrollIntoView({block: "center", behavior: "smooth"});
+      }
+    });
+  });
+
+  $$("form").forEach(f => {
+    if ((f.getAttribute("method") || "get").toLowerCase() !== "post") return;   // not f.method: a field named "method" would shadow it
     f.addEventListener("submit", e => {
       if (f.dataset.submitted === "1") { e.preventDefault(); return; }
       if (f.dataset.confirm && !window.confirm(f.dataset.confirm)) { e.preventDefault(); return; }
@@ -51,7 +129,7 @@
   // Member lookup autocomplete (datalist)
   const lookupUrl = document.body.dataset.memberLookup;
   let dl = $("#member-options");
-  $$("[data-member-lookup]").forEach(inp => {
+  $$("input[data-member-lookup]").forEach(inp => {
     if (!dl) { dl = document.createElement("datalist"); dl.id = "member-options"; document.body.appendChild(dl); }
     let timer;
     inp.addEventListener("input", () => {

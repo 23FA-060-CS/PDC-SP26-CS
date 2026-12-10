@@ -21,7 +21,7 @@ class MemberRegistrationTests(Fixtures, TestCase):
         self.client.login(username="membership", password=PASSWORD)
 
     def post_member(self, **extra):
-        data = {"full_name": "Registered Via Form", "cnic": "4210122222222", "mobile": "0300-2222222", "gender": "M",
+        data = {"full_name": "Registered Via Form", "cnic": "4210122222222", "mobile": "03002222222", "gender": "M",
                 "category": self.category.pk, "plan": self.plan.pk, "registration_date": timezone.localdate().isoformat(),
                 "activate_now": "on", "start_date": timezone.localdate().isoformat(), "charge_fees": "on"}
         data.update(extra)

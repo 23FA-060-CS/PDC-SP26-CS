@@ -23,6 +23,21 @@ class StyledFormMixin:
                 w.attrs.setdefault("rows", 3)
 
 
+class HighlightErrorsMixin:
+    """Marks inputs of fields that failed validation with Bootstrap's `is-invalid`
+    class and aria-invalid, so the problem field is highlighted, not only listed."""
+
+    def add_error(self, field, error):
+        super().add_error(field, error)
+        names = [field] if field else (list(error.error_dict) if hasattr(error, "error_dict") else [])
+        for name in names:
+            if name in self.fields:
+                attrs = self.fields[name].widget.attrs
+                if "is-invalid" not in attrs.get("class", ""):
+                    attrs["class"] = (attrs.get("class", "") + " is-invalid").strip()
+                attrs["aria-invalid"] = "true"
+
+
 class DateInput(forms.DateInput):
     input_type = "date"
 

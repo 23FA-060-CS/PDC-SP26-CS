@@ -32,8 +32,20 @@ If exactly one record matches, it opens directly; otherwise results are grouped 
 ## Members
 
 **Register a member:** *Members → Add member*. Fill in the sections (personal, contact, professional,
-membership, emergency contact). The CNIC is accepted with or without dashes and is stored as
-`00000-0000000-0`. A CNIC can belong to only one member.
+membership, emergency contact). The same rules apply when you **edit** a member:
+
+| Field | Rule | Example |
+|---|---|---|
+| Full name (required) | Letters, spaces, hyphens and apostrophes only; no numbers or symbols | `Muhammad Ali Khan`, `D'Souza` |
+| CNIC (optional) | Exactly 13 digits. Type them with or without dashes; the dashes are added automatically. Each CNIC can belong to only one member | `42101-1234567-1` |
+| Mobile (required) | Exactly 11 digits starting with `03`; no spaces, dashes or `+92` | `03001234567` |
+| Alternative / emergency contact (optional) | Same format as mobile | `03211234567` |
+| Email (optional) | A valid email address | `name@example.com` |
+| Date of birth | Cannot be in the future | |
+| Registration date | Cannot be in the future, unless an administrator has allowed it in Settings | |
+
+Mistakes are shown in red below the field as you type, and the form cannot be submitted until they are
+fixed. The server checks the same rules again, so they apply even if the browser's checks are bypassed.
 
 * If your role can approve applications, you can tick **Approve and activate immediately** and choose
   the start date. Otherwise the member is saved as a **pending application**.

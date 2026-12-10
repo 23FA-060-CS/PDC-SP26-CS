@@ -80,6 +80,9 @@ class ClubSettings(models.Model):
     booking_reminder_days = models.PositiveIntegerField(default=2)
 
     visitor_cnic_required = models.BooleanField(default=False, help_text="Require CNIC when registering a visitor.")
+    allow_future_registration_date = models.BooleanField(
+        "Allow future-dated member registration dates", default=False,
+        help_text="Authorised exception: when ticked, staff may enter a registration date later than today.")
     visitor_retention_days = models.PositiveIntegerField(default=730, help_text="Visitor records older than this can be purged.")
 
     backup_retention_days = models.PositiveIntegerField(default=30)

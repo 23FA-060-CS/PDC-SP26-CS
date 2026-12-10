@@ -48,6 +48,7 @@ attempts and lockouts, with IP address).
 | Dues alert days | 30 | Dues older than this raise an alert |
 | Booking reminder days | 2 | Upcoming booking reminders |
 | Visitor CNIC required | No | Makes CNIC mandatory on visitor registration |
+| Allow future-dated member registration dates | No | Authorised exception: lets staff enter a registration date later than today |
 | Visitor retention days | 730 | Visit records older than this can be purged (*Visitors → Purge*) |
 | Backup retention days / minimum kept | 30 / 7 | Automatic backup clean-up |
 | Receipt and card texts, colour | – | Printed on receipts and ID cards |
@@ -120,5 +121,6 @@ before go-live:
 | 14 | Staff roles and their permissions | Staff Management → Roles | Matrix above |
 | 15 | Backup retention and off-site copy procedure | Settings and procedure | 30 days, keep 7 |
 | 16 | Session timeout and lockout thresholds | `.env` | 30 min; 5 attempts / 15 min |
+| 17 | Whether future-dated registration dates are ever permitted | Settings | Not permitted |
 
 Demo data (`seed_demo_data`) uses **illustrative** fees, marked "DEMO". It is for training databases only.

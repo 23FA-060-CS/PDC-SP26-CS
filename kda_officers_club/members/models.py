@@ -3,7 +3,8 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
-from core.validators import validate_document_file, validate_image_file
+from core.validators import (cnic_format_validator, person_name_validator, pk_mobile_validator,
+                             validate_document_file, validate_image_file)
 
 
 def member_photo_path(instance, filename):
@@ -52,14 +53,14 @@ class Member(models.Model):
 
     member_id = models.CharField("Member ID", max_length=30, unique=True)
     # Personal
-    full_name = models.CharField(max_length=150, db_index=True)
+    full_name = models.CharField(max_length=150, db_index=True, validators=[person_name_validator])
     father_name = models.CharField(max_length=150, blank=True)
     photo = models.ImageField(upload_to=member_photo_path, blank=True, validators=[validate_image_file])
-    cnic = models.CharField("CNIC", max_length=15, blank=True, db_index=True)
+    cnic = models.CharField("CNIC", max_length=15, blank=True, db_index=True, validators=[cnic_format_validator])
     date_of_birth = models.DateField(null=True, blank=True)
     gender = models.CharField(max_length=1, choices=GENDER_CHOICES, blank=True)
-    mobile = models.CharField(max_length=20, db_index=True)
-    alt_mobile = models.CharField("Alternative contact", max_length=20, blank=True)
+    mobile = models.CharField(max_length=20, db_index=True, validators=[pk_mobile_validator])
+    alt_mobile = models.CharField("Alternative contact", max_length=20, blank=True, validators=[pk_mobile_validator])
     email = models.EmailField(blank=True)
     address = models.TextField("Residential address", blank=True)
     # Official
@@ -79,7 +80,7 @@ class Member(models.Model):
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=PENDING, db_index=True)
     # Additional
     emergency_contact_name = models.CharField(max_length=150, blank=True)
-    emergency_contact_phone = models.CharField(max_length=20, blank=True)
+    emergency_contact_phone = models.CharField(max_length=20, blank=True, validators=[pk_mobile_validator])
     emergency_contact_relation = models.CharField(max_length=50, blank=True)
     family_information = models.TextField(blank=True)
     notes = models.TextField("Administrative notes", blank=True)
@@ -98,7 +99,9 @@ class Member(models.Model):
     class Meta:
         ordering = ["member_id"]
         constraints = [
-            models.UniqueConstraint(fields=["cnic"], condition=~Q(cnic=""), name="uniq_member_cnic_nonblank"),
+            models.UniqueConstraint(fields=["cnic"], condition=~Q(cnic=""), name="uniq_member_cnic_nonblank",
+                                    violation_error_code="duplicate_cnic",
+                                    violation_error_message="A member with this CNIC is already registered."),
         ]
         indexes = [models.Index(fields=["status", "membership_expiry"])]
 

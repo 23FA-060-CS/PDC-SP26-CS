@@ -17,7 +17,7 @@ DJANGO_TESTING=1 python manage.py test tests.test_bookings   # one module
 
 ```
 Environment: Python 3.13, Django 5.2.20, PostgreSQL 16, Ubuntu (development container)
-Ran 85 tests in ~100 s
+Ran 108 tests in ~120 s
 OK
 ```
 
@@ -32,6 +32,7 @@ OK
 | `test_bookings` | Confirmed booking with reference, charge and due; booking history immutable; exact and partial overlap refused; **setup/cleanup buffer enforced**; other facility unaffected; cancellation frees the slot and waives the unpaid due; **DB exclusion constraint blocks overlap even when the application check is bypassed**; rule violations need an authorised manager **and** a reason; overrides can never bypass double booking; maintenance blocks bookings; capacity and past-date rules; approval workflow with competing pending requests; reschedule conflict check; per-hour charge rounding; calendar day/week/month and availability JSON; **two simultaneous booking threads → exactly one confirmed** |
 | `test_backup_concurrency` | AES-GCM round trip and wrong passphrase; truncated file detected; **create → verify → mirror → restore into a scratch database → data matches**; backup file contains no readable member data; one flipped byte fails verification; refusal without a passphrase. **Two-device tests:** a payment on device A is visible on device B; two concurrent 8,000 payments against a 12,000 due → one accepted, one refused; the same submission from two devices is recorded once; reference numbers stay unique and gap-free under 8 parallel threads |
 | `test_imports_audit_misc` | Import template download; full Excel import: auto column mapping, validation counts (2 valid, 1 invalid, 2 duplicate), CNIC error reported, approval, **legacy member ID preserved**, date parsing, MIGRATED history, existing member untouched, audit entry; CSV upload; non-spreadsheet rejected; approval requires its own permission. Audit log immutable in Python **and** at the SQL level (trigger); audit filter and CSV export. Card QR verification shows limited data, reflects suspension and superseded cards, and handles unknown tokens; card PDF. Visitor registration, pass number, repeat visitor recognised, pass page, exit. **Every one of the 20 reports renders and exports to CSV, XLSX and PDF**; expiry report content; CSV formula-injection guard |
+| `test_member_validation` | Strict member fields on **both Add and Edit**: CNIC (13 valid/invalid formats; letters, symbols, wrong lengths, misplaced dashes rejected; auto-formatted; duplicate in either format rejected; database constraint message shown beside the field; simultaneous save from two devices becomes a form error, not a crash); mobile, alternative and emergency numbers (11 invalid variants including dashes, `+92`, spaces, wrong prefix and length); email; full name (Unicode letters allowed, digits and symbols rejected); future date of birth; future registration date unless the Settings exception is on; invalid fields highlighted (`is-invalid`, `aria-invalid`); placeholders and client hooks rendered; restricted role can edit without seeing CNIC; model-level validators; existing records still valid |
 | `test_notifications` | Expiry alert bucketed (7 days → danger), de-duplicated on re-run, visible only to the right roles, stored status unchanged; unread count and mark-read; `run_daily_tasks` command |
 
 ## Additional verification performed
@@ -46,6 +47,8 @@ OK
 | Deployment checklist | `manage.py check --deploy` with production settings | Only advisory HSTS subdomain/preload warnings (not applicable to a LAN IP), plus a weak-key warning caused by the development key |
 | Docker Compose | `docker compose config` | Valid |
 | Migrations | `makemigrations --check` | No pending changes |
+| Member form in a real browser (Playwright) | Typed invalid CNIC, mobile, alternative number, name, email and future date of birth; tried to submit; then submitted bad data with JavaScript bypassed | CNIC auto-formatted; every field highlighted with its message; submission blocked and focus moved to the first error; server rejected the same data and highlighted the fields |
+| JavaScript error sweep | 30 main pages opened in Chromium, typing into each page's first text box | 0 JavaScript errors, 0 HTTP errors |
 
 ### Not verified (be aware)
 

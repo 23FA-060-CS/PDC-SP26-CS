@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -86,10 +86,20 @@ def member_create(request):
                                  start_date=d.get("start_date"), charge_fees=d.get("charge_fees", True))
         except ValidationError as e:
             form.add_error(None, e)
+        except IntegrityError as e:
+            # Another device saved the same CNIC between validation and save
+            if not _duplicate_cnic(e):
+                raise
+            member.pk = None
+            form.add_error("cnic", "A member with this CNIC was just registered from another device.")
         else:
             messages.success(request, f"Member {member.member_id} - {member.full_name} registered successfully.")
             return redirect("members:detail", pk=member.pk)
     return render(request, "members/form.html", {"form": form, "creating": True})
+
+
+def _duplicate_cnic(error):
+    return "uniq_member_cnic_nonblank" in str(error)
 
 
 @require_cap("manage_members")
@@ -102,14 +112,20 @@ def member_edit(request, pk):
     before = audit.snapshot(member, tracked + ["photo"])
     form = MemberForm(request.POST or None, request.FILES or None, instance=member, user=request.user)
     if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            m = form.save()
-            changes = audit.diff(before, audit.snapshot(m, tracked + ["photo"]))
-            if "cnic" in changes and not has_cap(request.user, "view_sensitive"):
-                changes["cnic"] = "changed"
-            audit.log("MEMBER_UPDATED", obj=m, changes=changes)
-        messages.success(request, "Member record updated.")
-        return redirect("members:detail", pk=pk)
+        try:
+            with transaction.atomic():
+                m = form.save()
+                changes = audit.diff(before, audit.snapshot(m, tracked + ["photo"]))
+                if "cnic" in changes and not has_cap(request.user, "view_sensitive"):
+                    changes["cnic"] = "changed"
+                audit.log("MEMBER_UPDATED", obj=m, changes=changes)
+        except IntegrityError as e:
+            if not _duplicate_cnic(e):
+                raise
+            form.add_error("cnic", "A member with this CNIC was just registered from another device.")
+        else:
+            messages.success(request, "Member record updated.")
+            return redirect("members:detail", pk=pk)
     return render(request, "members/form.html", {"form": form, "member": member, "creating": False})
 
 
