@@ -19,10 +19,15 @@ class Booking(models.Model):
     STATUS_CHOICES = [(PENDING, "Pending approval"), (CONFIRMED, "Confirmed"), (REJECTED, "Rejected"),
                       (CANCELLED, "Cancelled"), (COMPLETED, "Completed")]
     ACTIVE_STATUSES = (PENDING, CONFIRMED)
+    MEMBER, NON_MEMBER = "MEMBER", "NON_MEMBER"
+    CUSTOMER_TYPES = [(MEMBER, "Member"), (NON_MEMBER, "Non-member")]
 
     reference = models.CharField(max_length=30, unique=True)
     facility = models.ForeignKey("facilities.Facility", on_delete=models.PROTECT, related_name="bookings")
-    member = models.ForeignKey("members.Member", on_delete=models.PROTECT, related_name="bookings")
+    customer_type = models.CharField(max_length=10, choices=CUSTOMER_TYPES, default=MEMBER, db_index=True)
+    # Set for member bookings only. Non-member (public) bookings keep the customer's details on the booking itself.
+    member = models.ForeignKey("members.Member", null=True, blank=True, on_delete=models.PROTECT, related_name="bookings")
+    customer_name = models.CharField(max_length=150, blank=True, help_text="Non-member bookings only")
     contact_number = models.CharField(max_length=20)
     start = models.DateTimeField(db_index=True)
     end = models.DateTimeField()
@@ -45,6 +50,11 @@ class Booking(models.Model):
         ordering = ["-start"]
         constraints = [
             models.CheckConstraint(condition=Q(end__gt=models.F("start")), name="booking_end_after_start"),
+            # A member booking always names a member; a non-member booking never does and must carry a name.
+            models.CheckConstraint(
+                condition=(Q(customer_type="MEMBER", member__isnull=False)
+                           | (Q(customer_type="NON_MEMBER", member__isnull=True) & ~Q(customer_name=""))),
+                name="booking_customer_consistent"),
             # Database-level guarantee: no two CONFIRMED bookings may overlap on the same facility,
             # even if two devices submit at exactly the same moment.
             ExclusionConstraint(
@@ -57,6 +67,20 @@ class Booking(models.Model):
 
     def __str__(self):
         return self.reference
+
+    @property
+    def is_member_booking(self):
+        return self.customer_type == self.MEMBER
+
+    @property
+    def customer_display(self):
+        """Name of whoever made the booking: the member, or the non-member customer."""
+        return self.member.full_name if self.member_id else self.customer_name
+
+    @property
+    def customer_ref(self):
+        """Member ID for member bookings; 'Non-member' otherwise (for lists, exports and reports)."""
+        return self.member.member_id if self.member_id else "Non-member"
 
     @property
     def booking_date(self):

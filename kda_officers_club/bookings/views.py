@@ -32,7 +32,7 @@ def filtered_bookings(request):
         if d["q"]:
             q = d["q"].strip()
             qs = qs.filter(Q(reference__icontains=q) | Q(member__member_id__icontains=q) | Q(member__full_name__icontains=q)
-                           | Q(contact_number__icontains=q) | Q(event_type__icontains=q))
+                           | Q(customer_name__icontains=q) | Q(contact_number__icontains=q) | Q(event_type__icontains=q))
         if d["date_from"]:
             qs = qs.filter(end__gte=combine(d["date_from"], time.min))
         if d["date_to"]:
@@ -43,6 +43,8 @@ def filtered_bookings(request):
             qs = qs.filter(facility__facility_type=d["facility_type"])
         if d["status"]:
             qs = qs.filter(status=d["status"])
+        if d["customer_type"]:
+            qs = qs.filter(customer_type=d["customer_type"])
     sort = request.GET.get("sort")
     return form, qs.order_by(sort if sort in SORTS else "-start")
 
@@ -52,9 +54,10 @@ def booking_list(request):
     form, qs = filtered_bookings(request)
     fmt = request.GET.get("export")
     if fmt:
-        headers = ["Reference", "Facility", "Member ID", "Member", "Contact", "Start", "End", "Guests", "Event",
+        headers = ["Reference", "Facility", "Customer type", "Member ID", "Customer", "Contact", "Start", "End", "Guests", "Event",
                    "Charges", "Paid", "Balance", "Payment", "Status"]
-        rows = ([b.reference, b.facility.name, b.member.member_id, b.member.full_name, b.contact_number, b.start, b.end,
+        rows = ([b.reference, b.facility.name, b.get_customer_type_display(), b.member.member_id if b.member_id else "",
+                 b.customer_display, b.contact_number, b.start, b.end,
                  b.guests, b.event_type, b.charges, b.paid_amount, b.balance, b.payment_status, b.get_status_display()] for b in qs)
         resp = export_response(fmt, f"bookings_{timezone.localdate()}", headers, rows, "Bookings")
         if resp:
@@ -62,6 +65,16 @@ def booking_list(request):
     page = Paginator(qs, 25).get_page(request.GET.get("page"))
     return render(request, "bookings/list.html", {"form": form, "page": page,
                                                   "pending": Booking.objects.filter(status=Booking.PENDING).count()})
+
+
+def _form_errors(form, e):
+    """Show service-level errors beside the matching field where there is one."""
+    if hasattr(e, "error_dict"):
+        for name, errs in e.message_dict.items():
+            form.add_error(name if name in form.fields else None, errs)
+    else:
+        for msg in e.messages:
+            form.add_error(None, msg)
 
 
 def _initial_from_get(request):
@@ -85,11 +98,11 @@ def booking_create(request):
         try:
             booking, check = services.create_booking(
                 facility=d["facility"], member=d["member"], start=d["start"], end=d["end"], user=request.user,
+                customer_type=d["customer_type"], customer_name=d.get("customer_name", ""),
                 guests=d["guests"], event_type=d["event_type"], charges=d["charges"], contact_number=d["contact_number"],
                 additional_requirements=d["additional_requirements"], override_reason=d.get("override_reason", ""))
         except ValidationError as e:
-            for msg in e.messages:
-                form.add_error(None, msg)
+            _form_errors(form, e)
         else:
             for w in check.warnings:
                 messages.warning(request, w)
@@ -105,7 +118,8 @@ def booking_edit(request, pk, reschedule=False):
         messages.error(request, "Only pending or confirmed bookings can be changed.")
         return redirect("bookings:detail", pk=pk)
     ls, le = timezone.localtime(b.start), timezone.localtime(b.end)
-    initial = {"facility": b.facility_id, "member": f"{b.member.member_id} - {b.member.full_name}",
+    initial = {"facility": b.facility_id, "customer_type": b.customer_type, "customer_name": b.customer_name,
+               "member": f"{b.member.member_id} - {b.member.full_name}" if b.member_id else "",
                "booking_date": ls.date(), "start_time": ls.time(), "end_date": le.date() if le.date() != ls.date() else None,
                "end_time": le.time(), "guests": b.guests, "event_type": b.event_type, "contact_number": b.contact_number,
                "charges": b.charges, "additional_requirements": b.additional_requirements}
@@ -121,10 +135,10 @@ def booking_edit(request, pk, reschedule=False):
             services.update_booking(b, request.user, start=d["start"], end=d["end"], guests=d["guests"],
                                     event_type=d["event_type"], charges=charges, contact_number=d["contact_number"] or b.contact_number,
                                     additional_requirements=d["additional_requirements"], override_reason=d.get("override_reason", ""),
-                                    action="RESCHEDULED" if reschedule else "UPDATED", reason=d.get("reschedule_reason", ""))
+                                    action="RESCHEDULED" if reschedule else "UPDATED", reason=d.get("reschedule_reason", ""),
+                                    customer_name=d.get("customer_name") if not b.is_member_booking else None)
         except ValidationError as e:
-            for msg in e.messages:
-                form.add_error(None, msg)
+            _form_errors(form, e)
         else:
             messages.success(request, "Booking rescheduled." if reschedule else "Booking updated.")
             return redirect("bookings:detail", pk=pk)
@@ -136,7 +150,8 @@ def booking_detail(request, pk):
     b = get_object_or_404(Booking.objects.select_related("facility", "facility__facility_type", "member", "handled_by", "decided_by", "overridden_by"), pk=pk)
     conflicts = []
     if b.status == Booking.PENDING:
-        conflicts = services.check_rules(b.facility, b.start, b.end, b.guests, b.member, exclude_pk=b.pk, now=b.created_at)
+        conflicts = services.check_rules(b.facility, b.start, b.end, b.guests, b.member, exclude_pk=b.pk, now=b.created_at,
+                                         customer_type=b.customer_type)
     return render(request, "bookings/detail.html", {
         "b": b, "history": b.history.select_related("performed_by"), "payments": b.payments.select_related("method", "category"),
         "dues": b.dues.all(), "reason_form": ReasonForm(), "check": conflicts, "now": timezone.now()})
@@ -203,7 +218,9 @@ def availability(request):
     mid = (request.GET.get("member") or "").split(" - ")[0].strip()
     member = Member.objects.filter(member_id__iexact=mid).first() if mid else None
     guests = int(request.GET.get("guests") or 0)
-    chk = services.check_rules(f, start, end, guests, member, exclude_pk=exclude)
+    ctype = Booking.NON_MEMBER if request.GET.get("customer_type") == Booking.NON_MEMBER else Booking.MEMBER
+    chk = services.check_rules(f, start, end, guests, member if ctype == Booking.MEMBER else None, exclude_pk=exclude,
+                               customer_type=ctype)
     day_bookings = Booking.objects.filter(facility=f, status__in=Booking.ACTIVE_STATUSES,
                                           start__lt=combine(d, time.max), end__gt=combine(d, time.min)).order_by("start")
     return JsonResponse({

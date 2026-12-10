@@ -55,7 +55,7 @@ def payment_list(request):
     if fmt:
         headers = ["Transaction ID", "Receipt No", "Date", "Member ID", "Member", "Category", "Method", "Amount",
                    "Status", "Reference", "Recorded By"]
-        rows = ([p.transaction_id, p.receipt_number or "", p.payment_date, p.member.member_id, p.member_name, p.category.name,
+        rows = ([p.transaction_id, p.receipt_number or "", p.payment_date, p.payer_ref, p.member_name, p.category.name,
                  p.method.name, p.amount, p.get_status_display(), p.reference_number, p.recorded_by.display_name] for p in qs)
         audit.log("EXPORT", message=f"Payments exported ({fmt})", model_label="finance.Payment")
         resp = export_response(fmt, f"payments_{timezone.localdate()}", headers, rows, "Payment Transactions")
@@ -66,13 +66,22 @@ def payment_list(request):
     return render(request, "finance/payment_list.html", {"form": form, "page": page, "totals": totals, "pending": pending})
 
 
+def _pk_param(request, name):
+    """Numeric id from the query string, or None (a malformed value must not cause a server error)."""
+    v = request.GET.get(name, "")
+    return int(v) if v.isdigit() else None
+
+
 @require_cap("record_payment")
 def payment_create(request):
-    member = Member.objects.filter(pk=request.GET.get("member")).first() if request.GET.get("member") else None
-    due = Due.objects.filter(pk=request.GET.get("due")).select_related("member", "category").first() if request.GET.get("due") else None
-    booking = Booking.objects.filter(pk=request.GET.get("booking")).select_related("member").first() if request.GET.get("booking") else None
+    member_pk, due_pk, booking_pk = (_pk_param(request, n) for n in ("member", "due", "booking"))
+    member = Member.objects.filter(pk=member_pk).first() if member_pk else None
+    due = Due.objects.filter(pk=due_pk).select_related("member", "category").first() if due_pk else None
+    booking = Booking.objects.filter(pk=booking_pk).select_related("member").first() if booking_pk else None
     if due:
         member = due.member
+        if not due.member_id:          # charge of a non-member booking
+            booking = booking or due.booking
     if booking:
         member = booking.member
         due = due or booking.dues.filter(is_waived=False).first()
@@ -81,12 +90,12 @@ def payment_create(request):
         initial["member"] = f"{member.member_id} - {member.full_name}"
     if due:
         initial.update(due=due.pk, category=due.category_id, amount=due.balance)
-    form = PaymentForm(request.POST or None, user=request.user, member=member, initial=initial)
+    form = PaymentForm(request.POST or None, user=request.user, member=member, booking=booking, initial=initial)
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         try:
             payment, created = services.record_payment(
-                member=d["member"], amount=d["amount"], category=d["category"], method=d["method"], user=request.user,
+                member=d.get("member"), amount=d["amount"], category=d["category"], method=d["method"], user=request.user,
                 idempotency_key=d["idempotency_key"], due=d.get("due"), payment_date=d["payment_date"],
                 reference_number=d["reference_number"], remarks=d["remarks"], finalize=d.get("finalize", False),
                 booking=booking if (booking and not d.get("due")) else None)
@@ -202,7 +211,8 @@ def due_list(request):
         qs = Due.objects.select_related("member", "category", "booking")
     q = request.GET.get("q", "").strip()
     if q:
-        qs = qs.filter(Q(reference__icontains=q) | Q(member__member_id__icontains=q) | Q(member__full_name__icontains=q) | Q(description__icontains=q))
+        qs = qs.filter(Q(reference__icontains=q) | Q(member__member_id__icontains=q) | Q(member__full_name__icontains=q)
+                       | Q(booking__customer_name__icontains=q) | Q(description__icontains=q))
     if request.GET.get("category"):
         qs = qs.filter(category_id=request.GET["category"])
     qs = qs.order_by("due_date")

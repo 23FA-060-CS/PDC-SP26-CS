@@ -15,9 +15,9 @@
 </div></form>
 <div class="card table-card"><div class="card-header"><h2>Transactions</h2><span class="kpi-pill">Finalised total: {{ club.currency }} {{ totals|money }}</span></div>
 <div class="table-responsive"><table class="table table-hover align-middle">
-<thead><tr><th>{% sort_link "payment_date" "Date" %}</th><th>{% sort_link "transaction_id" "Transaction" %}</th><th>Receipt</th><th>{% sort_link "member_name" "Member" %}</th><th>Type</th><th>Method</th><th class="text-end">{% sort_link "amount" "Amount" %}</th><th>Status</th><th>Recorded by</th></tr></thead>
+<thead><tr><th>{% sort_link "payment_date" "Date" %}</th><th>{% sort_link "transaction_id" "Transaction" %}</th><th>Receipt</th><th>{% sort_link "member_name" "Member / customer" %}</th><th>Type</th><th>Method</th><th class="text-end">{% sort_link "amount" "Amount" %}</th><th>Status</th><th>Recorded by</th></tr></thead>
 <tbody>{% for p in page %}<tr data-href="{% url 'finance:payment_detail' p.pk %}" class="row-link"><td class="nowrap">{{ p.payment_date|date:"d M Y" }}</td><td class="mono">{{ p.transaction_id }}</td><td class="mono">{{ p.receipt_number|default:"—" }}</td>
-<td><span class="fw-semibold">{{ p.member_name }}</span><span class="sub mono">{{ p.member.member_id }}</span></td><td>{{ p.category.name }}{% if p.booking %}<span class="sub">{{ p.booking.reference }}</span>{% endif %}</td><td>{{ p.method.name }}</td>
+<td><span class="fw-semibold">{{ p.member_name }}</span><span class="sub mono">{{ p.payer_ref }}</span></td><td>{{ p.category.name }}{% if p.booking %}<span class="sub">{{ p.booking.reference }}</span>{% endif %}</td><td>{{ p.method.name }}</td>
 <td class="text-end fw-semibold">{{ p.amount|money }}</td><td>{{ p.status|badge }}</td><td class="small">{{ p.recorded_by }}</td></tr>
 {% empty %}<tr><td colspan="9"><div class="empty-state"><i class="fa-solid fa-receipt"></i>No transactions found.</div></td></tr>{% endfor %}</tbody></table></div>{% include "partials/pagination.html" %}</div>
 {% endblock %}

@@ -72,7 +72,8 @@ def render_receipt_pdf(payment):
     rows = [
         ("Date", payment.payment_date.strftime("%d %B %Y")),
         ("Received from", f"{payment.member_name}"),
-        ("Member ID", payment.member.member_id),
+        ("Member ID", payment.member.member_id) if payment.member_id else
+        ("Customer", "Non-member" + (f", {payment.booking.contact_number}" if payment.booking_id else "")),
         ("Payment for", payment.category.name + (f" - {payment.due.description}" if payment.due_id else "")),
         ("Booking", payment.booking.reference if payment.booking_id else "-"),
         ("Payment method", payment.method.name + (f" (Ref: {payment.reference_number})" if payment.reference_number else "")),

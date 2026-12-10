@@ -117,7 +117,7 @@ def _payments(f):
 @report("daily-collections", "Daily Collections", "Financial", ["view_financial_reports"], ("date",))
 def daily_collections(f):
     qs = _payments(f).order_by("payment_date", "receipt_number")
-    rows = [[p.payment_date, p.receipt_number, p.transaction_id, p.member.member_id, p.member_name, p.category.name, p.method.name,
+    rows = [[p.payment_date, p.receipt_number, p.transaction_id, p.payer_ref, p.member_name, p.category.name, p.method.name,
              p.amount, p.recorded_by.display_name] for p in qs]
     total = sum((r[7] for r in rows), Z)
     by_method = qs.values("method__name").annotate(s=Sum("amount")).order_by("-s")
@@ -171,7 +171,7 @@ def payment_history(f):
         .select_related("member", "category", "method")
     if f.get("member"):
         qs = qs.filter(member__member_id__iexact=f["member"])
-    rows = [[p.payment_date, p.transaction_id, p.receipt_number or "", p.member.member_id, p.member_name, p.category.name,
+    rows = [[p.payment_date, p.transaction_id, p.receipt_number or "", p.payer_ref, p.member_name, p.category.name,
              p.method.name, p.amount, p.get_status_display()] for p in qs.order_by("payment_date")]
     return {"headers": ["Date", "Transaction", "Receipt", "Member ID", "Member", "Category", "Method", "Amount", "Status"], "rows": rows}
 
@@ -182,10 +182,11 @@ def outstanding_dues(f):
     if f.get("category_pay"):
         qs = qs.filter(category_id=f["category_pay"])
     today = timezone.localdate()
-    rows = [[d.reference, d.member.member_id, d.member.full_name, d.member.mobile, d.category.name, d.description, d.due_date,
+    rows = [[d.reference, d.payer_ref, d.payer_name, d.member.mobile if d.member_id else d.booking.contact_number,
+             d.category.name, d.description, d.due_date,
              (today - d.due_date).days, d.amount, d.paid_sql - d.refunded_sql, d.balance_sql] for d in qs]
     totals = ["Total", f"{len(rows)} dues", "", "", "", "", "", "", sum((r[8] for r in rows), Z), sum((r[9] for r in rows), Z), sum((r[10] for r in rows), Z)]
-    return {"headers": ["Due Ref", "Member ID", "Member", "Mobile", "Category", "Description", "Due Date", "Days", "Amount", "Paid", "Balance"],
+    return {"headers": ["Due Ref", "Member ID", "Member / Customer", "Mobile", "Category", "Description", "Due Date", "Days", "Amount", "Paid", "Balance"],
             "rows": rows, "totals": totals}
 
 
@@ -197,10 +198,15 @@ def booking_revenue(f):
     for r in qs.order_by("-s"):
         refunds = PaymentAdjustment.objects.filter(adjustment_type="REFUND", payment__booking__facility__name=r["booking__facility__name"],
                                                    adjustment_date__gte=f["date_from"], adjustment_date__lte=f["date_to"]).aggregate(s=Sum("amount"))["s"] or Z
-        rows.append([r["booking__facility__name"], r["n"], r["s"], refunds, r["s"] - refunds])
-    totals = ["Total", sum(r[1] for r in rows), sum((r[2] for r in rows), Z), sum((r[3] for r in rows), Z), sum((r[4] for r in rows), Z)]
-    return {"headers": ["Facility", "Bookings Paid", "Collected", "Refunded", "Net"], "rows": rows, "totals": totals,
-            "chart": {"type": "bar", "labels": [r[0] for r in rows], "data": [float(r[4]) for r in rows]}}
+        by_type = dict(Payment.objects.filter(status__in=Payment.COUNTED_STATUSES, payment_date__gte=f["date_from"],
+                                              payment_date__lte=f["date_to"], booking__facility__name=r["booking__facility__name"])
+                       .values_list("booking__customer_type").annotate(s=Sum("amount")))
+        rows.append([r["booking__facility__name"], r["n"], by_type.get(Booking.MEMBER, Z), by_type.get(Booking.NON_MEMBER, Z),
+                     r["s"], refunds, r["s"] - refunds])
+    totals = ["Total", sum(r[1] for r in rows)] + [sum((r[i] for r in rows), Z) for i in range(2, 7)]
+    return {"headers": ["Facility", "Bookings Paid", "From Members", "From Non-members", "Collected", "Refunded", "Net"],
+            "rows": rows, "totals": totals,
+            "chart": {"type": "bar", "labels": [r[0] for r in rows], "data": [float(r[6]) for r in rows]}}
 
 
 @report("refunds-adjustments", "Refunds and Adjustments", "Financial", ["view_financial_reports"], ("date",))
@@ -208,7 +214,7 @@ def refunds_adjustments(f):
     qs = PaymentAdjustment.objects.filter(adjustment_date__gte=f["date_from"], adjustment_date__lte=f["date_to"]) \
         .select_related("payment", "payment__member", "performed_by")
     rows = [[a.adjustment_date, a.reference, a.get_adjustment_type_display(), a.payment.transaction_id, a.payment.receipt_number or "",
-             a.payment.member.member_id, a.payment.member_name, a.amount, a.reason, a.performed_by.display_name] for a in qs]
+             a.payment.payer_ref, a.payment.member_name, a.amount, a.reason, a.performed_by.display_name] for a in qs]
     return {"headers": ["Date", "Adjustment", "Type", "Transaction", "Receipt", "Member ID", "Member", "Amount", "Reason", "By"], "rows": rows}
 
 
@@ -223,11 +229,13 @@ def _bookings(f, statuses=None):
     return qs.order_by("start")
 
 
-BOOKING_HEADERS = ["Reference", "Facility", "Member ID", "Member", "Start", "End", "Guests", "Event", "Charges", "Paid", "Status"]
+BOOKING_HEADERS = ["Reference", "Facility", "Customer Type", "Member ID", "Member / Customer", "Contact", "Start", "End",
+                   "Guests", "Event", "Charges", "Paid", "Status"]
 
 
 def _booking_rows(qs):
-    return [[b.reference, b.facility.name, b.member.member_id, b.member.full_name, b.start, b.end, b.guests, b.event_type,
+    return [[b.reference, b.facility.name, b.get_customer_type_display(), b.member.member_id if b.member_id else "",
+             b.customer_display, b.contact_number, b.start, b.end, b.guests, b.event_type,
              b.charges, b.paid_amount, b.get_status_display()] for b in qs]
 
 
@@ -235,8 +243,10 @@ def _booking_rows(qs):
         "Use the Today / This week / This month presets for daily, weekly and monthly booking reports.")
 def bookings_report(f):
     rows = _booking_rows(_bookings(f))
-    return {"headers": BOOKING_HEADERS, "rows": rows, "totals": ["Total", f"{len(rows)} bookings", "", "", "", "", "", "",
-                                                                 sum((r[8] for r in rows), Z), sum((r[9] for r in rows), Z), ""]}
+    members = sum(1 for r in rows if r[2] == "Member")
+    return {"headers": BOOKING_HEADERS, "rows": rows,
+            "totals": ["Total", f"{len(rows)} bookings", f"{members} member / {len(rows) - members} non-member", "", "", "", "",
+                       "", "", "", sum((r[10] for r in rows), Z), sum((r[11] for r in rows), Z), ""]}
 
 
 @report("facility-bookings", "Facility-wise Bookings", "Bookings", ["view_reports", "view_bookings"], ("date",))
@@ -244,30 +254,34 @@ def facility_bookings(f):
     qs = _bookings(f)
     agg = OrderedDict()
     for b in qs:
-        a = agg.setdefault(b.facility.name, {"n": 0, "conf": 0, "pend": 0, "canc": 0, "hours": 0, "charges": Z})
+        a = agg.setdefault(b.facility.name, {"n": 0, "mem": 0, "non": 0, "conf": 0, "pend": 0, "canc": 0, "hours": 0, "charges": Z})
         a["n"] += 1
+        a["mem" if b.is_member_booking else "non"] += 1
         a["conf"] += b.status in (Booking.CONFIRMED, Booking.COMPLETED)
         a["pend"] += b.status == Booking.PENDING
         a["canc"] += b.status in (Booking.CANCELLED, Booking.REJECTED)
         if b.status in (Booking.CONFIRMED, Booking.COMPLETED):
             a["hours"] += b.duration_hours
             a["charges"] += b.charges
-    rows = [[k, v["n"], v["conf"], v["pend"], v["canc"], round(v["hours"], 1), v["charges"]] for k, v in agg.items()]
-    return {"headers": ["Facility", "Total", "Confirmed/Completed", "Pending", "Cancelled/Rejected", "Booked Hours", "Charges"], "rows": rows,
-            "chart": {"type": "bar", "labels": [r[0] for r in rows], "data": [r[2] for r in rows]}}
+    rows = [[k, v["n"], v["mem"], v["non"], v["conf"], v["pend"], v["canc"], round(v["hours"], 1), v["charges"]] for k, v in agg.items()]
+    return {"headers": ["Facility", "Total", "Member", "Non-member", "Confirmed/Completed", "Pending", "Cancelled/Rejected",
+                        "Booked Hours", "Charges"], "rows": rows,
+            "chart": {"type": "bar", "labels": [r[0] for r in rows], "data": [r[4] for r in rows]}}
 
 
 @report("booking-cancellations", "Booking Cancellations", "Bookings", ["view_reports", "view_bookings"], ("date", "facility"))
 def booking_cancellations(f):
     qs = _bookings(f, [Booking.CANCELLED, Booking.REJECTED]).select_related("decided_by")
-    rows = [[b.reference, b.facility.name, b.member.member_id, b.member.full_name, b.start, b.get_status_display(),
+    rows = [[b.reference, b.facility.name, b.get_customer_type_display(), b.member.member_id if b.member_id else "",
+             b.customer_display, b.start, b.get_status_display(),
              b.decision_reason, b.decided_by.display_name if b.decided_by else "", b.decided_at or "", b.paid_amount] for b in qs]
-    return {"headers": ["Reference", "Facility", "Member ID", "Member", "Booking Start", "Status", "Reason", "By", "When", "Paid (refund?)"], "rows": rows}
+    return {"headers": ["Reference", "Facility", "Customer Type", "Member ID", "Member / Customer", "Booking Start", "Status", "Reason",
+                        "By", "When", "Paid (refund?)"], "rows": rows}
 
 
 @report("member-bookings", "Member-wise Booking History", "Bookings", ["view_reports", "view_bookings"], ("member", "date"))
 def member_bookings(f):
-    qs = _bookings(f)
+    qs = _bookings(f).filter(customer_type=Booking.MEMBER)     # member-wise: non-member bookings have no member
     if f.get("member"):
         qs = qs.filter(member__member_id__iexact=f["member"])
     else:

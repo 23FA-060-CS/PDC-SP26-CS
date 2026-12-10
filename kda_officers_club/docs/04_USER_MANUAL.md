@@ -109,8 +109,15 @@ All of these appear under *Refunds & Adjustments* and in the audit log.
 
 ## Bookings
 
-1. *Bookings → New booking*. Choose the facility and member, date, start and end time (and an end date for
-   multi-day guest-room stays), number of guests and event type.
+1. *Bookings → New booking*. Choose the facility, then who the booking is for, then the date, start and end time
+   (and an end date for multi-day guest-room stays), number of guests and event type.
+   * **Member**: type the Member ID or name. The contact number defaults to the member's mobile.
+   * **Non-member** (walk-in / general public): only for facilities that accept non-members, such as the
+     Football Court and Tennis Court. **Customer name** and **contact mobile** are required. The mobile must be
+     exactly 11 digits starting with `03`, e.g. `03211234567`. For members-only facilities (banquet halls, guest
+     rooms, conference rooms and so on) the Non-member button is disabled, and the server refuses such a booking.
+   * Facilities with no minimum notice (both courts) can be booked for **today or right now**, as long as the slot
+     is free. A start time in the past is still refused.
 2. The **Live availability** panel checks the slot as you type. It shows conflicts, rule problems
    (hours, notice, capacity, maintenance) and the calculated charge.
 3. **Double bookings are impossible**: overlapping confirmed bookings, including the facility's
@@ -119,9 +126,15 @@ All of these appear under *Refunds & Adjustments* and in the audit log.
    with a written reason**, which is stored with the booking.
 5. Facilities that need approval create a **Pending** booking. Managers approve or reject it under *Pending Approval*.
 6. A booking charge due is created automatically. Record advance or full payment in **Payments**, or from the
-   booking page.
-7. **Calendar**: day, week and month views, filtered by facility and status.
-8. **Cancel** (a reason is required) frees the slot. Any unpaid balance of the booking due is waived;
+   booking page. For a non-member booking, always start the payment from the booking page (**Record advance**).
+   The payment form then shows the customer instead of a Member ID box, and the receipt reads
+   "Received from *name* (Non-member, *mobile*)".
+7. Non-member bookings are marked with a **Non-member** badge everywhere: booking list (with a *Customer* filter),
+   booking page, confirmation, calendar, search, payments and dues. In reports, the booking reports have a
+   *Customer Type* column, the facility-wise report counts member and non-member bookings, and the booking revenue
+   report splits collections *From Members* / *From Non-members*.
+8. **Calendar**: day, week and month views, filtered by facility and status.
+9. **Cancel** (a reason is required) frees the slot. Any unpaid balance of the booking due is waived;
    money already paid stays recorded and must be refunded through Payments if the club's policy allows it.
 
 ## Facilities

@@ -83,7 +83,7 @@
   <div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2>Upcoming Bookings</h2><a class="small" href="{% url 'bookings:calendar' %}">Calendar</a></div>
     <div class="list-compact">{% for b in upcoming_bookings %}
       <a class="item" href="{% url 'bookings:detail' b.pk %}"><span class="text-center" style="width:44px"><span class="d-block small-caps" style="font-size:.6rem">{{ b.start|date:"M" }}</span><span class="fw-bold fs-5 text-navy">{{ b.start|date:"d" }}</span></span>
-        <span class="grow"><span class="t1 d-block">{{ b.facility.name }}</span><span class="t2">{{ b.start|date:"H:i" }}–{% if b.end|date:"Ymd" != b.start|date:"Ymd" %}{{ b.end|date:"d M H:i" }}{% else %}{{ b.end|date:"H:i" }}{% endif %} · {{ b.member.full_name }} · {{ b.reference }}</span></span>{{ b.status|badge }}</a>
+        <span class="grow"><span class="t1 d-block">{{ b.facility.name }}</span><span class="t2">{{ b.start|date:"H:i" }}–{% if b.end|date:"Ymd" != b.start|date:"Ymd" %}{{ b.end|date:"d M H:i" }}{% else %}{{ b.end|date:"H:i" }}{% endif %} · {{ b.customer_display }} · {{ b.reference }}</span></span>{{ b.status|badge }}</a>
     {% empty %}<div class="empty-state"><i class="fa-regular fa-calendar"></i>No upcoming bookings</div>{% endfor %}</div></div></div>
   {% endif %}
   <div class="col-12"><div class="card"><div class="card-header"><h2>Recent Activities</h2>{% if caps|has_cap:"view_audit" %}<a class="small" href="{% url 'audit:list' %}">Audit log</a>{% endif %}</div>

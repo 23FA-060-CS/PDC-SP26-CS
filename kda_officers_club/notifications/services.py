@@ -89,7 +89,7 @@ def refresh_system_notifications(force=False):
     # Pending booking approvals
     for b in Booking.objects.filter(status=Booking.PENDING).select_related("facility", "member"):
         if notify(f"Booking {b.reference} awaiting approval",
-                  f"{b.facility.name} on {timezone.localtime(b.start):%d %b %Y %H:%M} for {b.member.full_name}",
+                  f"{b.facility.name} on {timezone.localtime(b.start):%d %b %Y %H:%M} for {b.customer_display}",
                   category="BOOKING_APPROVAL", link=reverse("bookings:detail", args=[b.pk]),
                   audience_cap="approve_bookings", dedupe_key=f"booking-pending:{b.pk}"):
             created += 1
@@ -97,7 +97,7 @@ def refresh_system_notifications(force=False):
     horizon = timezone.now() + timedelta(days=cfg.booking_reminder_days)
     for b in Booking.objects.filter(status=Booking.CONFIRMED, start__gte=timezone.now(), start__lte=horizon).select_related("facility", "member"):
         if notify(f"Upcoming booking {b.reference}: {b.facility.name}",
-                  f"{timezone.localtime(b.start):%a %d %b %H:%M} - {b.member.full_name}. Balance: {b.balance:,.2f}",
+                  f"{timezone.localtime(b.start):%a %d %b %H:%M} - {b.customer_display}. Balance: {b.balance:,.2f}",
                   category="BOOKING_REMINDER", link=reverse("bookings:detail", args=[b.pk]),
                   audience_cap="view_bookings", dedupe_key=f"booking-reminder:{b.pk}:{b.start:%Y%m%d%H%M}"):
             created += 1

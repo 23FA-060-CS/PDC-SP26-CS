@@ -51,7 +51,7 @@ python manage.py collectstatic --noinput   # production servers only
 ```
 
 Restart the server and refresh the browser with Ctrl+F5. The version shown at the bottom of the sidebar and of
-the login page must match `APP_VERSION` in `core/version.py` (currently **1.3.0**). Database records are kept.
+the login page must match `APP_VERSION` in `core/version.py` (currently **1.4.0**). Database records are kept.
 
 For training data only: `python manage.py seed_demo_data`. This creates demo staff accounts with the
 password `DemoPass#2026` and **illustrative fees that are not club policy**. Never run it on the live

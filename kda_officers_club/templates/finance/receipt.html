@@ -4,7 +4,7 @@
 <div class="d-flex justify-content-between mb-3"><div><div class="small-caps">Receipt No.</div><div class="fs-5 fw-bold mono">{{ p.receipt_number }}</div></div><div class="text-end"><div class="small-caps">Date</div><div class="fw-semibold">{{ p.payment_date|date:"d F Y" }}</div><div class="small text-muted mono">{{ p.transaction_id }}</div></div></div>
 {% if club.receipt_header_note %}<p class="fst-italic small">{{ club.receipt_header_note }}</p>{% endif %}
 <table class="table table-bordered"><tbody>
-<tr><th style="width:30%">Received from</th><td>{{ p.member_name }} ({{ p.member.member_id }})</td></tr>
+<tr><th style="width:30%">Received from</th><td>{{ p.member_name }} ({% if p.member_id %}{{ p.member.member_id }}{% else %}Non-member{% if p.booking %}, {{ p.booking.contact_number }}{% endif %}{% endif %})</td></tr>
 <tr><th>Payment for</th><td>{{ p.category.name }}{% if p.due %} — {{ p.due.description }}{% endif %}</td></tr>
 {% if p.booking %}<tr><th>Booking</th><td>{{ p.booking.reference }} — {{ p.booking.facility.name }}, {{ p.booking.start|date:"d M Y H:i" }}</td></tr>{% endif %}
 <tr><th>Payment method</th><td>{{ p.method.name }}{% if p.reference_number %} (Ref: {{ p.reference_number }}){% endif %}</td></tr>

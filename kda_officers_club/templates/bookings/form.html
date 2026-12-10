@@ -6,8 +6,18 @@
 <div class="row g-3"><div class="col-xl-8"><div class="card"><div class="card-body">
 {% include "partials/form_errors.html" %}
 <form method="post" novalidate id="booking-form">{% csrf_token %}
-  <div class="form-section-title"><i class="fa-solid fa-building"></i>Facility &amp; member</div>
-  <div class="row">{% include "partials/field.html" with field=form.facility col="col-md-6" %}{% include "partials/field.html" with field=form.member col="col-md-6" %}
+  <div class="form-section-title"><i class="fa-solid fa-building"></i>Facility &amp; customer</div>
+  <div class="row">{% include "partials/field.html" with field=form.facility col="col-md-6" %}
+    <div class="col-md-6 mb-3" id="customer-type-box">
+      <label class="form-label d-block">{{ form.customer_type.label }}</label>
+      <div class="btn-group w-100" role="group" aria-label="Booking for">
+        {% for r in form.customer_type %}{{ r.tag }}<label class="btn btn-outline-primary" for="{{ r.id_for_label }}"><i class="fa-solid {% if r.data.value == 'MEMBER' %}fa-id-card{% else %}fa-user{% endif %} me-1"></i>{{ r.choice_label }}</label>{% endfor %}
+      </div>
+      <div class="form-text" id="customer-type-help">{{ form.customer_type.help_text }}</div>
+      {% if form.customer_type.errors %}<ul class="errorlist">{% for e in form.customer_type.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    {% if form.member %}<div data-for="MEMBER" class="col-md-6 p-0 row m-0">{% include "partials/field.html" with field=form.member col="col-12" %}</div>{% endif %}
+    {% if form.customer_name %}<div data-for="NON_MEMBER" class="col-md-6 p-0 row m-0">{% include "partials/field.html" with field=form.customer_name col="col-12" %}</div>{% endif %}
     {% include "partials/field.html" with field=form.contact_number col="col-md-6" %}{% include "partials/field.html" with field=form.event_type col="col-md-6" %}</div>
   <div class="form-section-title"><i class="fa-regular fa-clock"></i>Schedule</div>
   <div class="row">{% include "partials/field.html" with field=form.booking_date col="col-md-3" %}{% include "partials/field.html" with field=form.start_time col="col-md-3" %}
@@ -29,11 +39,35 @@
   const f = document.getElementById("booking-form"), box = document.getElementById("avail");
   const g = n => f.querySelector("[name=" + n + "]");
   const esc = s => { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; };
+  const ctype = () => { const r = f.querySelector("[name=customer_type]:checked"); return r ? r.value : "{{ booking.customer_type|default:'MEMBER' }}"; };
+  // Member / non-member: show the matching fields; offer "Non-member" only for facilities that accept the public.
+  function syncCustomer(){
+    const fac = g("facility"), opt = fac && fac.selectedOptions ? fac.selectedOptions[0] : null;
+    const isPublic = opt ? opt.dataset.public === "1" : {% if booking and booking.facility.allows_non_members %}true{% else %}false{% endif %};
+    const nm = f.querySelector("[name=customer_type][value=NON_MEMBER]");
+    {% if creating %}if (nm) {
+      nm.disabled = !isPublic;
+      if (!isPublic && nm.checked) { f.querySelector("[name=customer_type][value=MEMBER]").checked = true; }
+      document.getElementById("customer-type-help").textContent = isPublic
+        ? "This facility accepts members and non-members (public)." : (opt && opt.value ? "This facility accepts members only." : "{{ form.customer_type.help_text|escapejs }}");
+    }{% endif %}
+    const t = ctype();
+    f.querySelectorAll("[data-for]").forEach(el => { el.hidden = el.dataset.for !== t; });
+    const c = g("contact_number");
+    if (c) {
+      c.dataset.validate = t === "NON_MEMBER" ? "mobile" : "";
+      c.required = t === "NON_MEMBER";
+      if (t !== "NON_MEMBER") { c.classList.remove("is-invalid"); const fb = c.parentElement.querySelector(".client-feedback"); if (fb) fb.hidden = true; }
+    }
+  }
+  f.addEventListener("change", e => { if (e.target.name === "facility" || e.target.name === "customer_type") syncCustomer(); });
+  syncCustomer();
   let t;
   function check(){
     const fac = g("facility") ? g("facility").value : "{{ booking.facility_id|default:'' }}";
     const p = new URLSearchParams({facility: fac || "{{ booking.facility_id|default:'' }}", date: g("booking_date").value, start: g("start_time").value, end: g("end_time").value,
-      end_date: g("end_date").value, guests: g("guests").value || 0, member: g("member") ? g("member").value : "", exclude: "{{ booking.pk|default:'' }}"});
+      end_date: g("end_date").value, guests: g("guests").value || 0, member: g("member") && ctype() === "MEMBER" ? g("member").value : "",
+      customer_type: ctype(), exclude: "{{ booking.pk|default:'' }}"});
     if (!p.get("facility") || !p.get("date") || !p.get("start") || !p.get("end")) return;
     fetch("{% url 'bookings:availability' %}?" + p, {credentials: "same-origin"}).then(r => r.json()).then(d => {
       if (d.ok === null) return;

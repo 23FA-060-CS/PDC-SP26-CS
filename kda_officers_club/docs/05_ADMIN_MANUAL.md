@@ -56,6 +56,26 @@ attempts and lockouts, with IP address).
 Server-level settings (network allow-list, session timeout, lockout, upload limits, backup folders and
 passphrase) are in the `.env` file. See [01_INSTALLATION.md](01_INSTALLATION.md).
 
+## Public (non-member) bookings
+
+Each facility has a **Members only** setting (*Facilities → Edit*).
+* **Ticked** (the default): only members can be booked. This applies to banquet halls, guest rooms, conference
+  rooms and anything else you have not changed.
+* **Unticked**: staff can also book the facility for non-members (the general public). The customer's name and an
+  11-digit `03…` mobile number are stored on the booking. Every other rule still applies, to members and
+  non-members alike: no overlapping bookings (also enforced by the database), operating hours, maintenance and
+  unavailable periods, capacity, minimum and maximum duration, the advance-booking limit and the approval setting.
+  A members-only facility can never be booked for a non-member, not even with a manager override.
+
+**Min advance hours** is set per facility. `0` allows same-day and immediate bookings.
+
+Upgrading to version 1.4.0 changes two settings once, only for facilities whose name contains "Football" or
+"Tennis": **Members only** is unticked and **Min advance hours** is set to 0. All other facilities keep their
+settings. You can change both settings afterwards, and set up any other facility the same way.
+
+Charges and payments of non-member bookings belong to the booking rather than to a member record. Record them
+from the booking page.
+
 ## Branding (logo)
 
 If the logo does not appear, check the version at the bottom of the sidebar or login page first (see
@@ -144,7 +164,7 @@ before go-live:
 | 3 | Eligibility rules for each category | Category description | Not defined |
 | 4 | Payment types allowing partial payment | Settings → Payments | Registration: full only; others: partial allowed |
 | 5 | Payment methods accepted, and which need a reference | Settings → Payments | Cash; Bank Transfer and Cheque (reference required) |
-| 6 | Facility list, tariffs, hours, capacity, setup and cleanup buffers, notice period, advance-booking limit, approval requirement | Facilities | None |
+| 6 | Facility list, tariffs, hours, capacity, setup and cleanup buffers, notice period, advance-booking limit, approval requirement, members-only or public | Facilities | None (Football and Tennis Court set to public and 0 h notice on request) |
 | 7 | Advance payment percentage for bookings | Facility form | 0 |
 | 8 | Booking cancellation and refund policy | Facility booking rules text; applied by staff | Not defined (refunds are manual) |
 | 9 | Treatment of expired memberships: grace period, suspension policy | Staff procedure | No automatic suspension |

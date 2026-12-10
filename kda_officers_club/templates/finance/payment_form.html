@@ -7,7 +7,9 @@
 {% if booking %}<div class="alert alert-light border small">Booking <strong>{{ booking.reference }}</strong> · charges {{ booking.charges|money }} · paid {{ booking.paid_amount|money }} · balance <strong>{{ booking.balance|money }}</strong></div>{% endif %}
 <form method="post" novalidate id="payment-form">{% csrf_token %}{{ form.idempotency_key }}
   <div class="form-section-title"><i class="fa-regular fa-user"></i>Payer</div>
-  <div class="row">{% include "partials/field.html" with field=form.member col="col-md-6" %}<div class="col-md-6 mb-3"><label class="form-label">Member status</label><div id="member-info" class="form-control bg-light text-muted">—</div></div>
+  <div class="row">{% if form.member %}{% include "partials/field.html" with field=form.member col="col-md-6" %}<div class="col-md-6 mb-3"><label class="form-label">Member status</label><div id="member-info" class="form-control bg-light text-muted">—</div></div>
+    {% else %}<div class="col-md-6 mb-3"><label class="form-label">Customer</label><div class="form-control bg-light" data-non-member-payer>{{ booking.customer_name }} <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">Non-member</span></div></div>
+    <div class="col-md-6 mb-3"><label class="form-label">Contact</label><div class="form-control bg-light mono">{{ booking.contact_number }}</div></div>{% endif %}
     {% include "partials/field.html" with field=form.due col="col-12" %}</div>
   <div class="form-section-title"><i class="fa-solid fa-money-bill"></i>Payment</div>
   <div class="row">{% include "partials/field.html" with field=form.category col="col-md-6" %}{% include "partials/field.html" with field=form.amount col="col-md-6" %}
@@ -24,7 +26,9 @@
 {% endblock %}
 {% block scripts %}<script>
 (function(){
-  const m = document.getElementById("id_member"), due = document.getElementById("id_due"), amt = document.getElementById("id_amount"), cat = document.getElementById("id_category"), info = document.getElementById("member-info");
+  const m = document.getElementById("id_member");
+  if (!m) return;                       // non-member booking: payer comes from the booking
+  const due = document.getElementById("id_due"); const amt = document.getElementById("id_amount"), cat = document.getElementById("id_category"), info = document.getElementById("member-info");
   function load(){ const v = m.value.trim(); if (!v) return;
     fetch("{% url 'finance:member_dues_json' %}?member=" + encodeURIComponent(v), {credentials: "same-origin"}).then(r => r.json()).then(d => {
       info.textContent = d.member ? d.member + " — " + d.status : "Member not found"; const cur = due.value;

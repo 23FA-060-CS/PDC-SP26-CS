@@ -76,19 +76,21 @@
     if (msg) { const srv = el.parentElement.querySelector("ul.errorlist"); if (srv) srv.hidden = true; }
     return !msg;
   }
-  $$("[data-validate]").forEach(el => {
-    if (el.disabled || el.readOnly) return;
-    el.addEventListener("input", () => {
-      if (el.dataset.validate === "cnic") formatCnic(el);
-      if (el.dataset.validate === "mobile" || el.classList.contains("is-invalid")) checkField(el);
-    });
-    el.addEventListener("blur", () => { if (el.value.trim() || el.classList.contains("is-invalid")) checkField(el); });
+  // Delegated, so a rule added or removed after page load (e.g. booking contact number for non-members) applies.
+  const validatable = el => el && el.dataset && el.dataset.validate && !el.disabled && !el.readOnly && !el.closest("[hidden]");
+  document.addEventListener("input", e => {
+    const el = e.target;
+    if (!validatable(el)) return;
+    if (el.dataset.validate === "cnic") formatCnic(el);
+    if (el.dataset.validate === "mobile" || el.classList.contains("is-invalid")) checkField(el);
+  });
+  document.addEventListener("focusout", e => {
+    const el = e.target;
+    if (validatable(el) && (el.value.trim() || el.classList.contains("is-invalid"))) checkField(el);
   });
   $$("form").forEach(f => {
-    const fields = $$("[data-validate]", f).filter(el => !el.disabled && !el.readOnly);
-    if (!fields.length) return;
     f.addEventListener("submit", e => {
-      const bad = fields.filter(el => !checkField(el));
+      const bad = $$("[data-validate]", f).filter(validatable).filter(el => !checkField(el));
       if (bad.length) {
         e.preventDefault();
         e.stopImmediatePropagation();       // keep the double-submit guard from locking the button

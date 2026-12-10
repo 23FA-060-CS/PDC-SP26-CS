@@ -43,11 +43,18 @@ class PaymentForm(StyledFormMixin, forms.Form):
     finalize = forms.BooleanField(required=False, initial=True, label="Finalise now and issue receipt")
     idempotency_key = forms.CharField(widget=forms.HiddenInput)
 
-    def __init__(self, *args, user=None, member=None, **kwargs):
+    def __init__(self, *args, user=None, member=None, booking=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["idempotency_key"].initial = uuid.uuid4().hex
         if not (user and user.has_perm("core.finalize_payment")):
             del self.fields["finalize"]
+        self.non_member_booking = booking if (booking is not None and not booking.member_id) else None
+        if self.non_member_booking:
+            # Payer is the booking's non-member customer; there is no Member ID to enter.
+            del self.fields["member"]
+            self.fields["due"].queryset = booking.dues.filter(is_waived=False).select_related("category")
+            self.fields["due"].label_from_instance = lambda d: f"{d.reference} - {d.description} (balance {d.balance:,.2f})"
+            return
         mem = member
         if self.data.get("member"):
             mid = self.data.get("member").split(" - ")[0].strip()
@@ -64,6 +71,8 @@ class PaymentForm(StyledFormMixin, forms.Form):
 
     def clean(self):
         d = super().clean()
+        if self.non_member_booking:
+            d["member"] = None
         due, cat = d.get("due"), d.get("category")
         if due and cat and due.category_id != cat.id:
             d["category"] = due.category  # keep category consistent with the due

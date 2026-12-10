@@ -39,7 +39,8 @@ class Due(models.Model):
     balance = amount - net finalised payments allocated to it."""
 
     reference = models.CharField(max_length=30, unique=True)
-    member = models.ForeignKey("members.Member", on_delete=models.PROTECT, related_name="dues")
+    # Blank only for charges of non-member (public) bookings, which are tied to the booking instead.
+    member = models.ForeignKey("members.Member", null=True, blank=True, on_delete=models.PROTECT, related_name="dues")
     category = models.ForeignKey(PaymentCategory, on_delete=models.PROTECT, related_name="dues")
     description = models.CharField(max_length=255)
     amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
@@ -54,9 +55,21 @@ class Due(models.Model):
 
     class Meta:
         ordering = ["-due_date", "-id"]
+        constraints = [models.CheckConstraint(condition=Q(member__isnull=False) | Q(booking__isnull=False),
+                                              name="due_has_member_or_booking")]
 
     def __str__(self):
         return f"{self.reference} {self.description}"
+
+    @property
+    def payer_name(self):
+        if self.member_id:
+            return self.member.full_name
+        return self.booking.customer_name if self.booking_id else ""
+
+    @property
+    def payer_ref(self):
+        return self.member.member_id if self.member_id else "Non-member"
 
     @property
     def paid_amount(self):
@@ -97,7 +110,8 @@ class Payment(models.Model):
 
     transaction_id = models.CharField(max_length=30, unique=True)
     receipt_number = models.CharField(max_length=30, unique=True, null=True, blank=True)
-    member = models.ForeignKey("members.Member", on_delete=models.PROTECT, related_name="payments")
+    # Blank only for payments against non-member (public) bookings; member_name then holds the customer's name.
+    member = models.ForeignKey("members.Member", null=True, blank=True, on_delete=models.PROTECT, related_name="payments")
     member_name = models.CharField(max_length=150)  # snapshot at time of payment
     due = models.ForeignKey(Due, null=True, blank=True, on_delete=models.PROTECT, related_name="payments")
     booking = models.ForeignKey("bookings.Booking", null=True, blank=True, on_delete=models.PROTECT, related_name="payments")
@@ -117,10 +131,17 @@ class Payment(models.Model):
     class Meta:
         ordering = ["-payment_date", "-id"]
         indexes = [models.Index(fields=["member", "payment_date"]), models.Index(fields=["status", "payment_date"])]
-        constraints = [models.CheckConstraint(condition=Q(amount__gt=0), name="payment_amount_positive")]
+        constraints = [models.CheckConstraint(condition=Q(amount__gt=0), name="payment_amount_positive"),
+                       models.CheckConstraint(condition=Q(member__isnull=False) | Q(booking__isnull=False),
+                                              name="payment_has_member_or_booking")]
 
     def __str__(self):
         return f"{self.transaction_id} ({self.amount})"
+
+    @property
+    def payer_ref(self):
+        """Member ID, or 'Non-member' for payments against public bookings."""
+        return self.member.member_id if self.member_id else "Non-member"
 
     @property
     def is_final(self):

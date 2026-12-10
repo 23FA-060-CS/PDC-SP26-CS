@@ -26,12 +26,15 @@ def create_due(member, category_code=None, amount=None, description="", user=Non
     amount = Decimal(amount)
     if amount <= 0:
         raise ValidationError("Due amount must be greater than zero.")
+    if member is None and booking is None:
+        raise ValidationError("A due must belong to a member or to a booking.")
     due = Due.objects.create(
         reference=yearly_reference("DUE"), member=member, category=category, description=description[:255],
         amount=amount, booking=booking, membership_record=membership_record, created_by=user,
         due_date=due_date or timezone.localdate(),
     )
-    audit.log("DUE_CREATED", obj=due, user=user, changes={"amount": amount, "member": member.member_id})
+    audit.log("DUE_CREATED", obj=due, user=user,
+              changes={"amount": amount, "member": member.member_id if member else f"Non-member: {booking.customer_name}"})
     return due
 
 
@@ -73,7 +76,9 @@ def _validate_against_booking(booking, amount):
 
 def record_payment(*, member, amount, category, method, user, idempotency_key, due=None, booking=None,
                    payment_date=None, reference_number="", remarks="", finalize=False):
+    """`member` is None only for a payment against a non-member (public) booking."""
     amount = Decimal(amount)
+    member_pk = member.pk if member is not None else None
     if amount <= 0:
         raise ValidationError("Payment amount must be greater than zero.")
     if not idempotency_key:
@@ -89,26 +94,32 @@ def record_payment(*, member, amount, category, method, user, idempotency_key, d
         with transaction.atomic():
             if due is not None:
                 due = Due.objects.select_for_update().get(pk=due.pk)
-                if due.member_id != member.pk:
-                    raise ValidationError("The selected due belongs to another member.")
+                if due.member_id != member_pk:
+                    raise ValidationError("The selected due belongs to another member." if member_pk
+                                          else "Select the member this payment is from.")
                 _validate_against_due(due, amount)
                 booking = booking or due.booking
             if booking is not None:
                 from bookings.models import Booking
                 booking = Booking.objects.select_for_update().get(pk=booking.pk)
-                if booking.member_id != member.pk:
-                    raise ValidationError("The booking belongs to another member.")
+                if booking.member_id != member_pk:
+                    raise ValidationError("The booking belongs to another member." if member_pk and booking.member_id
+                                          else "The payer does not match the booking's customer.")
                 if booking.status in (Booking.CANCELLED, Booking.REJECTED):
                     raise ValidationError("Payments cannot be recorded against a cancelled or rejected booking.")
                 _validate_against_booking(booking, amount)
+            if member is None and booking is None:
+                raise ValidationError("Select the member this payment is from.")
             payment = Payment.objects.create(
-                transaction_id=yearly_reference("TXN", 6), member=member, member_name=member.full_name, due=due,
+                transaction_id=yearly_reference("TXN", 6), member=member,
+                member_name=member.full_name if member else booking.customer_name, due=due,
                 booking=booking, category=category, method=method, amount=amount,
                 payment_date=payment_date or timezone.localdate(), reference_number=reference_number.strip(),
                 remarks=remarks, recorded_by=user, idempotency_key=idempotency_key, status=Payment.PENDING,
             )
             audit.log("PAYMENT_RECORDED", obj=payment, user=user,
-                      changes={"amount": amount, "member": member.member_id, "category": category.name, "method": method.name})
+                      changes={"amount": amount, "member": member.member_id if member else f"Non-member: {booking.customer_name}",
+                               "category": category.name, "method": method.name})
             if finalize:
                 payment = finalize_payment(payment, user)
             return payment, True

@@ -46,7 +46,10 @@ class Facility(models.Model):
     min_advance_hours = models.PositiveIntegerField(default=0, help_text="Minimum notice before booking start")
     max_advance_days = models.PositiveIntegerField(default=365, help_text="How far ahead bookings may be made (0 = no limit)")
     requires_approval = models.BooleanField(default=True, help_text="Bookings start as Pending and need approval")
-    members_only = models.BooleanField(default=True)
+    members_only = models.BooleanField(
+        default=True, verbose_name="Members only",
+        help_text="Untick to also accept non-member (public) bookings, e.g. sports courts. "
+                  "Non-member bookings need the customer's name and mobile number.")
     booking_rules = models.TextField(blank=True)
     maintenance_info = models.TextField(blank=True)
 
@@ -59,6 +62,10 @@ class Facility(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def allows_non_members(self):
+        return not self.members_only
 
     @property
     def is_bookable(self):

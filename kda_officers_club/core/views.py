@@ -130,7 +130,8 @@ def global_search(request):
                 cond |= Q(cnic__icontains=q)
             results["members"] = Member.objects.filter(cond).select_related("category")[:25]
         if has_cap(user, "view_bookings"):
-            results["bookings"] = Booking.objects.filter(Q(reference__icontains=q) | Q(member__member_id__iexact=q)) \
+            results["bookings"] = Booking.objects.filter(Q(reference__icontains=q) | Q(member__member_id__iexact=q)
+                                                         | Q(customer_name__icontains=q) | Q(contact_number=q)) \
                 .select_related("facility", "member")[:25]
         if has_cap(user, "view_finance"):
             results["payments"] = Payment.objects.filter(Q(transaction_id__icontains=q) | Q(receipt_number__icontains=q)

@@ -7,7 +7,7 @@
 <div class="row g-3">{% for f in facilities %}
 <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body d-flex flex-column">
   <div class="d-flex align-items-start gap-3 mb-3"><div class="avatar" style="width:48px;height:48px;font-size:1.1rem">{% if f.image %}<img src="{{ f.image.url }}" alt="">{% else %}<i class="fa-solid {{ f.facility_type.icon }}"></i>{% endif %}</div>
-    <div class="flex-grow-1"><a href="{% url 'facilities:detail' f.pk %}" class="h6 mb-0 d-block text-navy">{{ f.name }}</a><span class="small text-muted">{{ f.facility_type.name }}{% if f.location %} · {{ f.location }}{% endif %}</span></div>{{ f.status|badge:f.get_status_display }}</div>
+    <div class="flex-grow-1"><a href="{% url 'facilities:detail' f.pk %}" class="h6 mb-0 d-block text-navy">{{ f.name }}</a><span class="small text-muted">{{ f.facility_type.name }}{% if f.location %} · {{ f.location }}{% endif %}{% if not f.members_only %} · <span class="text-warning-emphasis">Open to non-members</span>{% endif %}</span></div>{{ f.status|badge:f.get_status_display }}</div>
   <div class="row small g-2 mb-3"><div class="col-6"><span class="text-muted">Capacity</span><div class="fw-semibold">{{ f.capacity|default:"—" }}</div></div>
     <div class="col-6"><span class="text-muted">Charges</span><div class="fw-semibold">{{ f.charge_amount|money }} <span class="fw-normal text-muted">{{ f.get_charge_unit_display|lower }}</span></div></div>
     <div class="col-6"><span class="text-muted">Hours</span><div class="fw-semibold">{% if f.opening_time %}{{ f.opening_time|time:"H:i" }}–{{ f.closing_time|time:"H:i" }}{% else %}24 hours{% endif %}</div></div>

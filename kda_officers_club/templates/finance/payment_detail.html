@@ -19,7 +19,7 @@
   <div class="d-flex align-items-baseline gap-3 mb-4"><div class="display-6 fw-bold text-navy">{{ club.currency }} {{ p.amount|money }}</div>{% if p.refunded_amount %}<div class="text-danger small">Refunded {{ p.refunded_amount|money }} · Net {{ p.net_amount|money }}</div>{% endif %}</div>
   <dl class="dl-grid">
     <div><dt>Transaction ID</dt><dd class="mono">{{ p.transaction_id }}</dd></div><div><dt>Receipt number</dt><dd class="mono">{{ p.receipt_number|default:"Issued on finalisation" }}</dd></div>
-    <div><dt>Member</dt><dd><a href="{% url 'members:detail' p.member_id %}?tab=payments">{{ p.member_name }}</a> <span class="mono small">{{ p.member.member_id }}</span></dd></div>
+    <div><dt>{% if p.member_id %}Member{% else %}Customer{% endif %}</dt><dd>{% if p.member_id %}<a href="{% url 'members:detail' p.member_id %}?tab=payments">{{ p.member_name }}</a> <span class="mono small">{{ p.member.member_id }}</span>{% else %}{{ p.member_name }} <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">Non-member</span>{% if p.booking %}<span class="d-block small text-muted">{{ p.booking.contact_number }}</span>{% endif %}{% endif %}</dd></div>
     <div><dt>Payment date</dt><dd>{{ p.payment_date|date:"d M Y" }}</dd></div><div><dt>Category</dt><dd>{{ p.category.name }}</dd></div>
     <div><dt>Method</dt><dd>{{ p.method.name }}</dd></div><div><dt>Reference</dt><dd>{{ p.reference_number|default:"—" }}</dd></div>
     <div><dt>Against due</dt><dd>{% if p.due %}{{ p.due.reference }} — {{ p.due.description }}{% else %}—{% endif %}</dd></div>

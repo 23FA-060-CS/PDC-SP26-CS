@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from audit import services as audit
 from core.models import yearly_reference
+from core.validators import clean_person_name, clean_pk_mobile
 from facilities.models import Facility, MaintenanceRecord
 
 from .models import Booking, BookingHistory
@@ -54,9 +55,12 @@ def find_conflicts(facility, start, end, exclude_pk=None, statuses=(Booking.CONF
     return qs.select_related("member")
 
 
-def check_rules(facility, start, end, guests=0, member=None, exclude_pk=None, now=None):
+def check_rules(facility, start, end, guests=0, member=None, exclude_pk=None, now=None, customer_type=Booking.MEMBER):
     now = now or timezone.now()
     r = RuleCheck()
+    if customer_type == Booking.NON_MEMBER and facility.members_only:
+        # Facility policy, configured per facility; it cannot be overridden on an individual booking.
+        r.conflicts.append(f"{facility.name} accepts members only. Non-member bookings are not allowed for this facility.")
     if end <= start:
         r.conflicts.append("End time must be after the start time.")
         return r
@@ -144,15 +148,39 @@ def _save_with_constraint(booking, **kw):
         raise
 
 
+def clean_customer(customer_type, member, customer_name, contact_number):
+    """Validate who the booking is for. Returns (member, customer_name, contact_number)."""
+    if customer_type == Booking.NON_MEMBER:
+        errors = {}
+        try:
+            customer_name = clean_person_name(customer_name)
+        except ValidationError as e:
+            errors["customer_name"] = e.messages
+        try:
+            contact_number = clean_pk_mobile(contact_number, required=True)
+        except ValidationError as e:
+            errors["contact_number"] = e.messages
+        if errors:
+            raise ValidationError(errors)
+        return None, customer_name, contact_number
+    if customer_type != Booking.MEMBER:
+        raise ValidationError("Choose whether the booking is for a member or a non-member.")
+    if member is None:
+        raise ValidationError({"member": ["Select the member this booking is for."]})
+    return member, "", contact_number or member.mobile
+
+
 @transaction.atomic
-def create_booking(*, facility, member, start, end, user, guests=0, event_type="", charges=None, contact_number="",
-                   additional_requirements="", override_reason=""):
+def create_booking(*, facility, member=None, start, end, user, guests=0, event_type="", charges=None, contact_number="",
+                   additional_requirements="", override_reason="", customer_type=Booking.MEMBER, customer_name=""):
+    member, customer_name, contact_number = clean_customer(customer_type, member, customer_name, contact_number)
     facility = Facility.objects.select_for_update().get(pk=facility.pk)
-    check = check_rules(facility, start, end, guests, member)
+    check = check_rules(facility, start, end, guests, member, customer_type=customer_type)
     overridden = _enforce(check, user, override_reason)
     booking = Booking(
-        reference=yearly_reference("BKG"), facility=facility, member=member, start=start, end=end, guests=guests or 0,
-        event_type=event_type, contact_number=contact_number or member.mobile,
+        reference=yearly_reference("BKG"), facility=facility, customer_type=customer_type, member=member,
+        customer_name=customer_name, start=start, end=end, guests=guests or 0,
+        event_type=event_type, contact_number=contact_number,
         charges=calculate_charges(facility, start, end) if charges is None else Decimal(charges),
         additional_requirements=additional_requirements, handled_by=user,
         status=Booking.PENDING if facility.requires_approval else Booking.CONFIRMED,
@@ -164,21 +192,30 @@ def create_booking(*, facility, member, start, end, user, guests=0, event_type="
     _history(booking, "CREATED", user, override_reason if overridden else "", status=booking.status, charges=booking.charges)
     _sync_due(booking, user)
     audit.log("BOOKING_CREATED", obj=booking, user=user,
-              changes={"facility": facility.name, "member": member.member_id, "start": start, "end": end,
+              changes={"facility": facility.name, "customer_type": booking.get_customer_type_display(),
+                       "member": member.member_id if member else "", "customer": booking.customer_display,
+                       "contact": contact_number, "start": start, "end": end,
                        "status": booking.status, "override": override_reason if overridden else ""})
     return booking, check
 
 
 @transaction.atomic
 def update_booking(booking, user, *, start, end, guests, event_type, charges, contact_number, additional_requirements,
-                   override_reason="", action="UPDATED", reason=""):
+                   override_reason="", action="UPDATED", reason="", customer_name=None):
     booking = Booking.objects.select_for_update().get(pk=booking.pk)
     if booking.status not in Booking.ACTIVE_STATUSES:
         raise ValidationError("Only pending or confirmed bookings can be changed.")
     facility = Facility.objects.select_for_update().get(pk=booking.facility_id)
-    before = audit.snapshot(booking, ["start", "end", "guests", "event_type", "charges", "contact_number", "additional_requirements"])
+    before = audit.snapshot(booking, ["start", "end", "guests", "event_type", "charges", "contact_number", "customer_name",
+                                      "additional_requirements"])
+    if not booking.is_member_booking:
+        # Non-member details stay mandatory and strictly validated on every edit.
+        _, customer_name, contact_number = clean_customer(
+            Booking.NON_MEMBER, None, booking.customer_name if customer_name is None else customer_name, contact_number)
+        booking.customer_name = customer_name
     if start != booking.start or end != booking.end or guests != booking.guests:
-        check = check_rules(facility, start, end, guests, booking.member, exclude_pk=booking.pk)
+        check = check_rules(facility, start, end, guests, booking.member, exclude_pk=booking.pk,
+                            customer_type=booking.customer_type)
         if overridden := _enforce(check, user, override_reason):
             booking.override_reason = override_reason
             booking.overridden_by = user
@@ -202,7 +239,8 @@ def approve_booking(booking, user, reason="", override_reason=""):
         raise ValidationError("Only pending bookings can be approved.")
     facility = Facility.objects.select_for_update().get(pk=booking.facility_id)
     check = check_rules(facility, booking.start, booking.end, booking.guests, booking.member, exclude_pk=booking.pk,
-                        now=booking.created_at)  # notice rules judged at request time
+                        now=booking.created_at,  # notice rules judged at request time
+                        customer_type=booking.customer_type)
     if _enforce(check, user, override_reason or booking.override_reason):
         if override_reason:
             booking.override_reason = override_reason

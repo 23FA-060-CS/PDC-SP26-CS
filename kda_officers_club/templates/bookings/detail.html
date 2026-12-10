@@ -19,7 +19,7 @@
 <div class="col-lg-8"><div class="card mb-3"><div class="card-header"><h2>Booking details</h2>{{ b.status|badge:b.get_status_display }}</div><div class="card-body">
   <dl class="dl-grid">
     <div><dt>Facility</dt><dd><a href="{% url 'facilities:detail' b.facility_id %}">{{ b.facility.name }}</a><span class="d-block small text-muted">{{ b.facility.facility_type.name }}</span></dd></div>
-    <div><dt>Member</dt><dd><a href="{% url 'members:detail' b.member_id %}">{{ b.member.full_name }}</a><span class="d-block small mono">{{ b.member.member_id }}</span></dd></div>
+    <div><dt>Customer</dt><dd>{% if b.member_id %}<a href="{% url 'members:detail' b.member_id %}">{{ b.member.full_name }}</a>{% else %}{{ b.customer_name }}{% endif %} {% include "bookings/_customer_badge.html" %}<span class="d-block small mono">{% if b.member_id %}{{ b.member.member_id }}{% else %}Non-member (public) booking{% endif %}</span></dd></div>
     <div><dt>Contact</dt><dd>{{ b.contact_number }}</dd></div>
     <div><dt>Booking date</dt><dd>{{ b.start|date:"l, d F Y" }}</dd></div>
     <div><dt>Time</dt><dd>{{ b.start|date:"H:i" }} – {{ b.end|date:"d M H:i" }} <span class="small text-muted">({{ b.duration_hours }} h)</span></dd></div>
