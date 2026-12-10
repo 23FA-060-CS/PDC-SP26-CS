@@ -61,7 +61,7 @@ class ImportTests(Fixtures, TestCase):
     def test_full_import_flow_preserves_legacy_ids_and_detects_problems(self):
         rows = [
             ["Member ID", "Full Name", "CNIC", "Mobile", "Category", "Registration Date", "Expiry", "Status"],
-            ["OLD-0007", "Legacy Officer", "42101-5555555-5", "0300-5555555", "Regular Member", "15/03/2015", "2027-06-30", "Active"],
+            ["OLD-0007", "Legacy Officer", "42101-5555555-5", "03005555555", "Regular Member", "15/03/2015", "2027-06-30", "Active"],
             ["", "New Without Id", "", "03006666666", "REG", "2024-01-01", "", "Expired"],
             ["", "Duplicate Cnic", "42101-1111111-1", "03007777777", "Regular Member", "", "", ""],   # matches existing member
             ["", "Bad Row", "123", "", "Unknown Category", "31/31/2020", "", "Weird"],

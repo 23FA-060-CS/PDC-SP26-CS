@@ -58,6 +58,11 @@ passphrase) are in the `.env` file. See [01_INSTALLATION.md](01_INSTALLATION.md)
 
 ## Branding (logo)
 
+If the logo does not appear, check the version at the bottom of the sidebar or login page first (see
+*Updating an existing copy* in the README). `python manage.py check` warns when the logo file is missing
+(`kda.W001`) or when a production server's collected static files do not include it (`kda.W002`: run
+`collectstatic`).
+
 The official KDA logo is stored once, at `static/img/branding/kda-logo.png`, and is used from there for:
 the sidebar and mobile top bar, the login page, the browser tab icon (favicon, including `/favicon.ico`), the
 card-verification page, every printable page (payment receipt, member profile, report print, visitor pass,
@@ -108,6 +113,13 @@ rejects UPDATE and DELETE on the audit table.
 `manage.py run_daily_tasks` runs at 02:15 through the systemd timer or Docker scheduler. It refreshes
 notifications, creates and verifies the automatic encrypted backup with its mirror copy, and applies retention.
 Check it with `systemctl list-timers kda-cmis-daily.timer` and `journalctl -u kda-cmis-daily`.
+
+## Checking existing contact numbers
+
+`python manage.py check_member_contacts` lists every member whose CNIC, mobile, alternative or emergency
+number breaks the current rules. For example, numbers saved by an older version that accepted 7–15 digits.
+It changes nothing. Open each listed member and correct the number with **Edit Member**: the form will not save
+until the numbers are valid.
 
 ## Troubleshooting
 

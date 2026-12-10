@@ -52,7 +52,7 @@
       {% endif %}
       <a class="nav-link {% if ns == 'core' and url_name != 'dashboard' and url_name != 'search' or ns == 'imports' %}active{% endif %}" href="{% url 'core:settings_hub' %}"><i class="fa-solid fa-gear"></i>Settings</a>
     </nav>
-    <div class="sidebar-footer">Local network · Offline capable<br>&copy; {% now "Y" %} {{ club.club_name }}</div>
+    <div class="sidebar-footer">Local network · Offline capable<br>&copy; {% now "Y" %} {{ club.club_name }}<br><span data-app-version>Version {{ app_version }}</span></div>
   </aside>
   <div class="sidebar-backdrop"></div>
 

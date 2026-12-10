@@ -51,7 +51,8 @@
   };
   function formatCnic(el) {
     if (!/^[\d-]*$/.test(el.value)) return;           // leave invalid characters visible so the error is shown
-    const d = el.value.replace(/-/g, "").slice(0, 13);
+    // Never drop digits: extra digits stay visible (e.g. 42101-1234567-12) so the length error is shown.
+    const d = el.value.replace(/-/g, "");
     const out = d.length > 12 ? d.slice(0, 5) + "-" + d.slice(5, 12) + "-" + d.slice(12)
               : d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
     if (out !== el.value) el.value = out;

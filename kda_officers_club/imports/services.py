@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from audit import services as audit
 from core.models import Counter
-from core.validators import normalize_cnic, normalize_phone
+from core.validators import clean_pk_mobile, normalize_cnic
 from members.models import Member
 from memberships.models import MembershipCategory, MembershipPlan, MembershipRecord
 
@@ -97,6 +97,17 @@ STATUS_MAP = {"active": Member.ACTIVE, "expired": Member.EXPIRED, "suspended": M
               "cancelled": Member.CANCELLED, "canceled": Member.CANCELLED, "pending": Member.PENDING}
 
 
+def _phone_cell(v):
+    """Text of a phone cell. Excel stores a number typed as 03001234567 as the *number* 3001234567, dropping the
+    leading zero; only for such numeric cells is that one zero put back. Text cells are validated exactly as typed."""
+    if v in ("", None):
+        return ""
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        digits = str(int(v)) if float(v).is_integer() else str(v)
+        return "0" + digits if len(digits) == 10 and digits.startswith("3") else digits
+    return str(v)
+
+
 def validate_row(raw, mapping, seen):
     errors = []
     out = {}
@@ -115,7 +126,8 @@ def validate_row(raw, mapping, seen):
             elif field == "cnic":
                 out[field] = normalize_cnic(str(v)) if v else ""
             elif field in ("mobile", "alt_mobile", "emergency_contact_phone"):
-                out[field] = normalize_phone(str(v).split(".")[0] if isinstance(v, float) else str(v)) if v not in ("", None) else ""
+                # Same strict rule as the Add/Edit Member form: exactly 11 digits, 03XXXXXXXXX.
+                out[field] = clean_pk_mobile(_phone_cell(v))
             elif field == "gender":
                 g = str(v).strip().upper()[:1]
                 out[field] = g if g in ("M", "F", "O") else ""

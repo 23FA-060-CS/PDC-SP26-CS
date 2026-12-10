@@ -38,7 +38,7 @@ membership, emergency contact). The same rules apply when you **edit** a member:
 |---|---|---|
 | Full name (required) | Letters, spaces, hyphens and apostrophes only; no numbers or symbols | `Muhammad Ali Khan`, `D'Souza` |
 | CNIC (optional) | Exactly 13 digits. Type them with or without dashes; the dashes are added automatically. Each CNIC can belong to only one member | `42101-1234567-1` |
-| Mobile (required) | Exactly 11 digits starting with `03`; no spaces, dashes or `+92` | `03001234567` |
+| Mobile (required) | Exactly 11 digits (0–9) starting with `03`; no spaces, dashes, letters or `+92`. Too few or too many digits are rejected, never shortened | `03001234567` |
 | Alternative / emergency contact (optional) | Same format as mobile | `03211234567` |
 | Email (optional) | A valid email address | `name@example.com` |
 | Date of birth | Cannot be in the future | |
@@ -46,6 +46,8 @@ membership, emergency contact). The same rules apply when you **edit** a member:
 
 Mistakes are shown in red below the field as you type, and the form cannot be submitted until they are
 fixed. The server checks the same rules again, so they apply even if the browser's checks are bypassed.
+Extra digits are never cut off: if you type or paste 12 digits, all 12 stay in the box and you are told to
+correct the number. The member import applies the same phone rule.
 
 * If your role can approve applications, you can tick **Approve and activate immediately** and choose
   the start date. Otherwise the member is saved as a **pending application**.

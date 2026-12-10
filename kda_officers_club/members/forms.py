@@ -1,5 +1,6 @@
 from django import forms
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
+from django.core.validators import MaxLengthValidator
 from django.utils import timezone
 
 from core.forms import DateInput, HighlightErrorsMixin, StyledFormMixin
@@ -11,8 +12,11 @@ from memberships.models import MembershipCategory, MembershipPlan
 from .models import Dependent, Member, MemberDocument
 
 
-MOBILE_ATTRS = {"placeholder": MOBILE_EXAMPLE, "maxlength": "11", "inputmode": "numeric", "autocomplete": "tel",
-                "data-validate": "mobile"}
+# No HTML maxlength on these inputs: a browser silently cuts off extra characters, so a 12-digit number or a
+# 14-digit CNIC would be shortened into a *different, valid-looking* value and saved without any error.
+# Over-long input must reach validation and be rejected with a clear message instead.
+MOBILE_ATTRS = {"placeholder": MOBILE_EXAMPLE, "inputmode": "numeric", "autocomplete": "tel", "data-validate": "mobile"}
+STRICT_LENGTH_FIELDS = ("cnic", "mobile", "alt_mobile", "emergency_contact_phone")
 
 
 class MemberForm(HighlightErrorsMixin, StyledFormMixin, forms.ModelForm):
@@ -50,7 +54,7 @@ class MemberForm(HighlightErrorsMixin, StyledFormMixin, forms.ModelForm):
         self.allow_future_registration = ClubSettings.load().allow_future_registration_date
         attrs = {
             "full_name": {"placeholder": "e.g. Muhammad Ali Khan", "data-validate": "name", "autocomplete": "name"},
-            "cnic": {"placeholder": CNIC_EXAMPLE, "maxlength": "15", "inputmode": "numeric", "data-validate": "cnic",
+            "cnic": {"placeholder": CNIC_EXAMPLE, "inputmode": "numeric", "data-validate": "cnic",
                      "autocomplete": "off"},
             "mobile": MOBILE_ATTRS, "alt_mobile": MOBILE_ATTRS, "emergency_contact_phone": MOBILE_ATTRS,
             "email": {"placeholder": "name@example.com", "data-validate": "email", "autocomplete": "email"},
@@ -61,6 +65,13 @@ class MemberForm(HighlightErrorsMixin, StyledFormMixin, forms.ModelForm):
         for name, extra in attrs.items():
             if name in self.fields:
                 self.fields[name].widget.attrs.update(extra)
+        for name in STRICT_LENGTH_FIELDS:
+            # Drop the generic max-length limit (taken from the database column) so the browser never truncates,
+            # and the field's own clean_<name>() reports the exact length problem.
+            field = self.fields[name]
+            field.widget.attrs.pop("maxlength", None)
+            field.max_length = None
+            field.validators = [v for v in field.validators if not isinstance(v, MaxLengthValidator)]
         if self.allow_future_registration:
             self.fields["registration_date"].help_text = "Future dates are allowed by an authorised exception in Settings."
         self.fields["category"].queryset = MembershipCategory.objects.filter(is_active=True)

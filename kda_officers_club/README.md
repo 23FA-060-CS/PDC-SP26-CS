@@ -38,6 +38,21 @@ python manage.py createsuperuser
 python manage.py runserver 0.0.0.0:8000
 ```
 
+### Updating an existing copy
+
+Every change is delivered on the branch `claude/keen-planck-nc416b` (the `main` branch does not contain the
+system). To bring an existing copy up to date, stop the server, then in the project folder run:
+
+```bash
+git pull origin claude/keen-planck-nc416b
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py collectstatic --noinput   # production servers only
+```
+
+Restart the server and refresh the browser with Ctrl+F5. The version shown at the bottom of the sidebar and of
+the login page must match `APP_VERSION` in `core/version.py` (currently **1.3.0**). Database records are kept.
+
 For training data only: `python manage.py seed_demo_data`. This creates demo staff accounts with the
 password `DemoPass#2026` and **illustrative fees that are not club policy**. Never run it on the live
 database.

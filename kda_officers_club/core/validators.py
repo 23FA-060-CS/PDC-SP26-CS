@@ -67,8 +67,10 @@ import re
 
 from django.core.validators import RegexValidator
 
-CNIC_RE = re.compile(r"^\d{5}-\d{7}-\d$")
-PK_MOBILE_RE = re.compile(r"^03\d{9}$")
+# [0-9] and \Z, not \d and $: \d also matches Urdu/Arabic-Indic and full-width digits, and $ allows a
+# trailing newline. Only plain ASCII digits are valid in CNIC and phone numbers.
+CNIC_RE = re.compile(r"^[0-9]{5}-[0-9]{7}-[0-9]\Z")
+PK_MOBILE_RE = re.compile(r"^03[0-9]{9}\Z")
 PERSON_NAME_RE = re.compile(r"^[^\W\d_]+(?:[ '\-][^\W\d_]+)*$")
 
 CNIC_EXAMPLE = "42101-1234567-1"
@@ -89,7 +91,7 @@ def clean_cnic_strict(value):
     value = (value or "").strip()
     if not value:
         return ""
-    if re.search(r"[^\d-]", value):
+    if re.search(r"[^0-9-]", value):
         raise ValidationError("CNIC may contain digits only - no letters, spaces or symbols "
                               f"(e.g. {CNIC_EXAMPLE} or 4210112345671).", code="invalid_cnic")
     digits = value.replace("-", "")
@@ -108,7 +110,7 @@ def clean_pk_mobile(value, required=False):
         if required:
             raise ValidationError("This field is required.", code="required")
         return ""
-    if not value.isdigit():
+    if not re.fullmatch(r"[0-9]+", value):
         raise ValidationError(f"Use digits only - no spaces, dashes, letters or +92 (e.g. {MOBILE_EXAMPLE}).",
                               code="invalid_mobile")
     if len(value) != 11:

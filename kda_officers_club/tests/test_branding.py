@@ -126,3 +126,22 @@ class UploadedLogoOverrideTests(Fixtures, TestCase):
         # Missing uploaded file falls back to the official asset.
         cfg.refresh_from_db()
         self.assertEqual(branding.logo_url(cfg), LOGO_URL)
+
+
+class VersionAndStartupCheckTests(Fixtures, TestCase):
+    def setUp(self):
+        self.build_fixtures()
+
+    def test_version_visible_on_login_and_sidebar(self):
+        from core.version import APP_VERSION
+        self.assertContains(self.client.get(reverse("accounts:login")), f"Version {APP_VERSION}")
+        self.client.login(username="manager", password=PASSWORD)
+        self.assertContains(self.client.get(reverse("core:dashboard")), f"Version {APP_VERSION}")
+
+    def test_startup_check_warns_when_logo_file_missing(self):
+        from unittest import mock
+
+        from core.checks import official_logo_present
+        self.assertEqual(official_logo_present(None), [])
+        with mock.patch("core.checks.finders.find", return_value=None):
+            self.assertEqual([w.id for w in official_logo_present(None)], ["kda.W001"])

@@ -53,7 +53,7 @@ class ValidatorUnitTests(TestCase):
                 clean_person_name(raw)
 
 
-class MemberFormValidationTests(Fixtures, TestCase):
+class MemberFormHelpers(Fixtures):
     def setUp(self):
         self.build_fixtures()
         self.client.login(username="manager", password=PASSWORD)
@@ -95,6 +95,9 @@ class MemberFormValidationTests(Fixtures, TestCase):
         self.assertIn("is-invalid", form.fields[field].widget.attrs.get("class", ""))
         self.assertContains(response, 'aria-invalid="true"')
 
+
+
+class MemberFormValidationTests(MemberFormHelpers, TestCase):
     # -- Add Member --------------------------------------------------------
     def test_valid_registration_saves_formatted_values(self):
         r = self.create(full_name="  Abdul-Rehman   D'Souza ", alt_mobile="03214444444",
@@ -167,7 +170,7 @@ class MemberFormValidationTests(Fixtures, TestCase):
         r = self.client.get(reverse("members:create"))
         for snippet in ('placeholder="42101-1234567-1"', 'placeholder="03001234567"', 'data-validate="cnic"',
                         'data-validate="mobile"', 'data-validate="name"', 'data-validate="email"',
-                        f'max="{self.today.isoformat()}"', 'maxlength="11"'):
+                        f'max="{self.today.isoformat()}"', 'inputmode="numeric"'):
             self.assertContains(r, snippet)
 
     def test_concurrent_duplicate_cnic_is_a_form_error_not_a_crash(self):
@@ -231,3 +234,100 @@ class MemberFormValidationTests(Fixtures, TestCase):
     def test_existing_demo_style_records_remain_valid(self):
         for m in Member.objects.all():
             m.full_clean()   # would raise if any stored record broke the new rules
+
+
+class PhoneLengthRegressionTests(MemberFormHelpers, TestCase):
+    """Regression: over-long numbers were silently truncated by the browser (HTML maxlength) into a different,
+    valid-looking number and saved. They must now reach the server untouched and be rejected."""
+    TOO_LONG = ["030012345678", "0300123456789", "03001234567890123456", "030012345678901234567890"]
+    TOO_SHORT = ["0300123456", "030012345", "0300", "03"]
+    NON_ASCII = ["03٠٠١٢٣٤٥٦٧", "０３００１２３４５６７", "03۰۰۱۲۳۴۵۶۷"]
+    PHONE_FIELDS = ["mobile", "alt_mobile", "emergency_contact_phone"]
+
+    def test_inputs_have_no_truncating_maxlength(self):
+        for form in (MemberForm(user=self.manager), MemberForm(instance=self.member, user=self.manager)):
+            for name in self.PHONE_FIELDS + ["cnic"]:
+                self.assertNotIn("maxlength", form.fields[name].widget.attrs, name)
+        import re
+        html = self.client.get(reverse("members:create")).content.decode()
+        for name in self.PHONE_FIELDS + ["cnic"]:
+            tag = re.search(rf'<input[^>]*name="{name}"[^>]*>', html).group(0)
+            self.assertNotIn("maxlength", tag, name)
+
+    def test_wrong_lengths_letters_and_non_ascii_rejected_on_add(self):
+        count = Member.objects.count()
+        for field in self.PHONE_FIELDS:
+            for bad in self.TOO_LONG + self.TOO_SHORT + self.NON_ASCII + ["0300abcdefg", "abcdefghijk"]:
+                r = self.create(**{field: bad})
+                self.assertFieldError(r, field)
+                self.assertContains(r, "digit")
+        self.assertEqual(Member.objects.count(), count)
+
+    def test_too_long_message_states_the_length(self):
+        r = self.create(mobile="030012345678")
+        self.assertContains(r, "Mobile number must be exactly 11 digits (you entered 12).")
+        r = self.create(cnic="42101-1234567-12")
+        self.assertContains(r, "CNIC must contain exactly 13 digits (you entered 14).")
+
+    def test_wrong_lengths_rejected_on_edit_and_record_unchanged(self):
+        self.member.alt_mobile = "03211111111"
+        self.member.save()
+        for field in self.PHONE_FIELDS:
+            for bad in self.TOO_LONG + self.TOO_SHORT + self.NON_ASCII + ["0300abcdefg"]:
+                self.assertFieldError(self.edit(**{field: bad}), field)
+        self.member.refresh_from_db()
+        self.assertEqual((self.member.mobile, self.member.alt_mobile, self.member.emergency_contact_phone),
+                         ("03001111111", "03211111111", ""))
+        # valid edit still saves; optional numbers can be cleared
+        r = self.edit(mobile="03111234567", alt_mobile="", emergency_contact_phone="03451234567")
+        self.assertEqual(r.status_code, 302)
+        self.member.refresh_from_db()
+        self.assertEqual((self.member.mobile, self.member.alt_mobile, self.member.emergency_contact_phone),
+                         ("03111234567", "", "03451234567"))
+
+    def test_extra_cnic_digit_rejected_not_truncated(self):
+        self.assertFieldError(self.create(cnic="42101-1234567-12"), "cnic")
+        self.assertFieldError(self.create(cnic="42101123456712"), "cnic")
+        self.assertFalse(Member.objects.filter(cnic="42101-1234567-1").exists())
+
+    def test_model_validators_reject_trailing_newline_and_non_ascii(self):
+        for bad in ("03001234567\n", "03٠٠١٢٣٤٥٦٧"):
+            m = Member(full_name="Model Check", mobile=bad, category=self.category)
+            with self.assertRaises(ValidationError):
+                m.full_clean(exclude=["member_id", "registration_date"])
+
+
+class ImportAndToolingPhoneTests(Fixtures, TestCase):
+    def setUp(self):
+        self.build_fixtures()
+
+    def test_import_applies_the_same_strict_rule(self):
+        from imports.services import validate_row
+        mapping = {"full_name": "Name", "mobile": "Mobile", "alt_mobile": "Alt", "emergency_contact_phone": "Emg",
+                   "category": "Cat"}
+        base = {"Name": "Import Person", "Mobile": "03001234567", "Alt": "", "Emg": "", "Cat": "Regular Member"}
+
+        def errors(**over):
+            return validate_row({**base, **over}, mapping, set())[1]
+        self.assertFalse([e for e in errors() if "Mobile" in e or "Contact" in e])
+        for col in ("Mobile", "Alt", "Emg"):
+            for bad in ("030012345678", "0300123456", "0300-1234567", "+923001234567", "0300abcdefg"):
+                self.assertTrue(any("11 digits" in e or "digits only" in e for e in errors(**{col: bad})), (col, bad))
+        # Excel stores 03001234567 typed into a number cell as 3001234567: that lost zero is restored
+        self.assertFalse([e for e in errors(Mobile=3001234567) if "Mobile" in e])
+        self.assertFalse([e for e in errors(Mobile=3001234567.0) if "Mobile" in e])
+        self.assertTrue([e for e in errors(Mobile=30012345678) if "Mobile" in e])     # 11-digit number: wrong
+
+    def test_check_member_contacts_lists_invalid_records_without_changing_them(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+        Member.objects.filter(pk=self.member.pk).update(mobile="0300123456", alt_mobile="+923001234567")
+        out = StringIO()
+        call_command("check_member_contacts", stdout=out)
+        text = out.getvalue()
+        self.assertIn(self.member.member_id, text)
+        self.assertIn("exactly 11 digits (you entered 10)", text)
+        self.assertIn("1 of", text)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.mobile, "0300123456")            # read-only
